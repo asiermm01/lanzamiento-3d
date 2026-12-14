@@ -13,3 +13,8 @@
 | LAN-09 Caso de estudio | 🟡 | THEME.md (adaptar a otra marca en menos de 4 h) y borrador del caso de estudio en Notion. | Vídeo del proceso y publicación. |
 
 Verificación al cierre: `npm run build` + `npm test` → 22 tests en verde (unitarios y e2e con Chromium real y axe).
+
+## Decisiones del 14 dic 2026 (sesión guiada)
+
+- Marca «Lindero» y producto «Ritmo» aprobados. La identidad base se pulirá en Figma (bloque E).
+- Repositorio público (pieza de portfolio).
