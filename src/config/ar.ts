@@ -78,6 +78,7 @@ export function arRoute(native = true): ArRoute {
 export function openAR(
   c: { modules: number; finish: string; base: string },
   label: string,
+  measure: string,
   model: () => THREE.Object3D,
   hooks: XRHooks = {},
   native = true,
@@ -90,7 +91,7 @@ export function openAR(
     a.append(document.createElement("img"));
     a.click();
   } else if (route === "webxr") {
-    void startWebXR(model(), label, hooks);
+    void startWebXR(model(), label, measure, hooks);
   } else if (route === "sceneviewer") {
     location.href = sceneViewerIntent(c, label);
   }

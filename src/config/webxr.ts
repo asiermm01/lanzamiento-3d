@@ -60,6 +60,29 @@ function buildOverlay(label: string) {
   return root;
 }
 
+/** Etiqueta flotante con las medidas reales, siempre de cara a la cámara. */
+function measureLabel(text: string) {
+  const c = document.createElement("canvas");
+  c.width = 1024;
+  c.height = 160;
+  const ctx = c.getContext("2d") as CanvasRenderingContext2D;
+  ctx.fillStyle = "rgba(29,26,22,0.78)";
+  ctx.beginPath();
+  ctx.roundRect(8, 8, 1008, 144, 72);
+  ctx.fill();
+  ctx.fillStyle = "#fff";
+  ctx.font = "600 58px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, 512, 84);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+  sprite.scale.set(0.64, 0.1, 1);
+  sprite.renderOrder = 10;
+  return sprite;
+}
+
 /** Sombra suave: rectángulo con bordes difuminados, sin mapas de sombras (barato en móvil). */
 function blobShadow(width: number, depth: number) {
   const c = document.createElement("canvas");
@@ -82,7 +105,7 @@ function blobShadow(width: number, depth: number) {
  * Abre la sesión de RA. Debe llamarse dentro del gesto del usuario (sin await antes),
  * porque el navegador solo concede la cámara a una acción directa.
  */
-export function startWebXR(model: THREE.Object3D, label: string, hooks: XRHooks = {}): Promise<void> {
+export function startWebXR(model: THREE.Object3D, label: string, measure: string, hooks: XRHooks = {}): Promise<void> {
   const xr = (navigator as Navigator & { xr: XRSystem }).xr;
   const overlay = buildOverlay(label);
   document.body.append(overlay);
@@ -132,7 +155,9 @@ export function startWebXR(model: THREE.Object3D, label: string, hooks: XRHooks 
       const center = box.getCenter(new THREE.Vector3());
       model.position.set(-center.x, -box.min.y, -center.z);
       const turn = new THREE.Group();
-      turn.add(blobShadow(size.x, size.z), model);
+      const tag = measureLabel(measure);
+      tag.position.y = size.y + 0.16;
+      turn.add(blobShadow(size.x, size.z), model, tag);
       const holder = new THREE.Group();
       holder.matrixAutoUpdate = false;
       holder.visible = false;

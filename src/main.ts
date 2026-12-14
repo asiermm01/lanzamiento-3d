@@ -6,7 +6,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText } from "gsap/SplitText";
 import Lenis from "lenis";
 import { download, exportGlb, exportUsdz, openAR } from "./config/ar";
-import { DEFAULT_CONFIG } from "./config/state";
+import { DEFAULT_CONFIG, heightCm, widthCm } from "./config/state";
 import { arLabel, setupConfigurator } from "./config/ui";
 import { primeWebXRSupport } from "./config/webxr";
 import { isSoftwareRenderer, probeSoftwareGpu, Stage, webglAvailable } from "./scene/stage";
@@ -227,6 +227,7 @@ function boot() {
       const route = openAR(
         ui.config,
         arLabel(ui.config),
+        `${widthCm(ui.config)} × ${Math.round(brand.dimensions.depth * 100)} × ${heightCm(ui.config)} cm · tamaño real`,
         model,
         {
           onStart: () => stage.stop(),

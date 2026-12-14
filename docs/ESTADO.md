@@ -48,3 +48,4 @@ Verificación al cierre: `npm run build` + `npm test` → 22 tests en verde (uni
 - Nueva RA propia en `src/config/webxr.ts` (Three.js + WebXR): anillo de suelo, toque para colocar, ancla de ARCore (o punto fijo sin anclas), deslizar para girar, Recolocar, Salir, sombra suave y escala 1:1. La sesión se pide de forma síncrona dentro del toque (test e2e con WebXR simulado que lo comprueba).
 - Orden de rutas: iOS → Quick Look; WebXR disponible → RA propia; Android sin WebXR → Scene Viewer; resto → mensaje. Fuera `@google/model-viewer`.
 - Pendiente: confirmar en el Oppo que el mueble se queda fijo.
+- Probado en el Oppo: la RA propia funciona y el mueble se queda fijo. Medidas verificadas: los modelos están a escala 1:1 (181 × 74,5 × 46 cm con 3 módulos). Añadida etiqueta flotante con las medidas («180 × 45 × 75 cm · tamaño real»). Sin escalado libre, decisión del cliente. Borrada la página de diagnóstico.
