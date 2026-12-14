@@ -73,6 +73,8 @@ function boot() {
   loader.hidden = false;
   const stage = new Stage(canvas);
   const sb = stage.sideboard;
+  // Modo de captura (pósteres, modelos y vídeo): calidad alta fija
+  if (new URLSearchParams(location.search).has("poster")) stage.adaptive = false;
   // Sin aceleración gráfica: calidad baja desde el inicio y sin animación de entrada continua
   const software = isSoftwareRenderer(stage.renderer) && !new URLSearchParams(location.search).has("poster");
   if (software) stage.setQuality("baja");

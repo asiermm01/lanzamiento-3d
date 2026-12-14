@@ -49,3 +49,9 @@ Verificación al cierre: `npm run build` + `npm test` → 22 tests en verde (uni
 - Orden de rutas: iOS → Quick Look; WebXR disponible → RA propia; Android sin WebXR → Scene Viewer; resto → mensaje. Fuera `@google/model-viewer`.
 - Pendiente: confirmar en el Oppo que el mueble se queda fijo.
 - Probado en el Oppo: la RA propia funciona y el mueble se queda fijo. Medidas verificadas: los modelos están a escala 1:1 (181 × 74,5 × 46 cm con 3 módulos). Añadida etiqueta flotante con las medidas («180 × 45 × 75 cm · tamaño real»). Sin escalado libre, decisión del cliente. Borrada la página de diagnóstico.
+
+### Vídeo de demostración (15 dic 2026, sesión autónoma)
+
+- `docs/media/ritmo-demo-escritorio.mp4` (1920×1080, 18,3 s, 2,4 MB) y `docs/media/ritmo-demo-movil.mp4` (1080×1920, 2,2 MB). Enlazados en el README; no se publican en la web (están fuera de `public/`).
+- `scripts/film.mjs`: grabación con el reloj simulado de Playwright. En modo `?poster` la calidad adaptativa queda desactivada (`stage.adaptive = false`) para que el reloj simulado no la baje.
+- Grabados con render por CPU (SwiftShader). [PROBABLE] Con GPU real las sombras son algo más suaves; si quieres la versión definitiva para el caso de estudio, grábalo en tu PC con el mismo script.

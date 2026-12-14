@@ -8,6 +8,13 @@ compartible, exportación a GLB y realidad aumentada en móvil.
 
 > Demo de portfolio. Lindero y Ritmo no existen; no se realizan pedidos.
 
+## Vídeo de demostración
+
+- [Escritorio, 1920×1080, 18 s](docs/media/ritmo-demo-escritorio.mp4)
+- [Móvil vertical, 1080×1920, 18 s](docs/media/ritmo-demo-movil.mp4)
+
+Recorrido por las secciones y el configurador (4 módulos, nogal, patas, salvia y giro). Se graban con `node scripts/film.mjs escritorio|movil`: Chrome sin pantalla con un reloj simulado que avanza 1/30 s por fotograma, de modo que el vídeo sale fluido aunque el render sea por CPU. Después: `ffmpeg -framerate 30 -i out/film-escritorio/%04d.jpg -c:v libx264 -preset veryfast -crf 23 -pix_fmt yuv420p -movflags +faststart salida.mp4`.
+
 ## Stack (todo gratuito)
 
 - Vite + TypeScript, Three.js 0.183, GSAP 3 (ScrollTrigger, SplitText) y Lenis.

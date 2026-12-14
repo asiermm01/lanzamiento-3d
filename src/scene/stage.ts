@@ -28,6 +28,8 @@ export class Stage {
   private running = false;
   private quality: "alta" | "media" | "baja" = "alta";
   private frameTimes: number[] = [];
+  /** false en el modo de captura (?poster): el reloj simulado no debe bajar la calidad. */
+  adaptive = true;
   onQualityChange?: (q: "alta" | "media" | "baja") => void;
 
   constructor(private canvas: HTMLCanvasElement) {
@@ -141,7 +143,7 @@ export class Stage {
 
   /** Mide fps solo mientras hay animación y baja la calidad si no se llega. */
   private measure(dt: number) {
-    if (dt <= 0 || dt > 250) return;
+    if (!this.adaptive || dt <= 0 || dt > 250) return;
     this.frameTimes.push(dt);
     if (this.frameTimes.length < 10) return;
     const avg = this.frameTimes.reduce((a, b) => a + b, 0) / this.frameTimes.length;
