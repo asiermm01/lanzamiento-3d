@@ -16,10 +16,12 @@
 </head>
 <body>
   <h1>Prueba de realidad aumentada</h1>
-  <p>Pulsa cada botón por orden. Si se abre la cámara o un visor 3D, vuelve atrás y pulsa el siguiente. Al final, dime qué ha pasado con cada letra (o copia el registro de abajo).</p>
+  <p>Ahora solo hacen falta E y F (están arriba de D). Si se abre la cámara o un visor 3D, vuelve atrás y pulsa el siguiente. Al final, dime qué ha pasado con cada letra (o copia el registro de abajo).</p>
   <a id="a">A · Enlace a ARCore<small>Visor de Google a través de ARCore, solo RA</small></a>
   <a id="b">B · Enlace a la app de Google<small>Visor de Google a través de la app de Google</small></a>
   <a id="c">C · Enlace web normal<small>arvr.google.com, sin intent</small></a>
+  <a id="e">E · Modelo de ejemplo de Google<small>El aguacate de la documentación de Google, por la app de Google</small></a>
+  <a id="f">F · Nuestro mueble sin la extensión de barniz<small>Mismo modelo sin KHR_materials_clearcoat, por la app de Google</small></a>
   <button type="button" id="d">D · Botón con JavaScript<small>Igual que A, pero lanzado desde código (como la web)</small></button>
   <h2>Registro</h2>
   <div id="log"></div>
@@ -35,8 +37,14 @@
     document.getElementById("a").href = intent("com.google.ar.core", "ar_only", "A");
     document.getElementById("b").href = intent("com.google.android.googlequicksearchbox", "ar_preferred", "B");
     document.getElementById("c").href = "https://arvr.google.com/scene-viewer/1.0?" + new URLSearchParams({ file, mode: "ar_preferred", title: "Ritmo" });
+    const google = (f, tag) =>
+      "intent://arvr.google.com/scene-viewer/1.0?" + new URLSearchParams({ file: f, mode: "ar_preferred", title: "Prueba " + tag }) +
+      "#Intent;scheme=https;package=com.google.android.googlequicksearchbox;action=android.intent.action.VIEW;S.browser_fallback_url=" +
+      encodeURIComponent(page + "#fallo-" + tag) + ";end;";
+    document.getElementById("e").href = google("https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Models/master/2.0/Avocado/glTF/Avocado.gltf", "E");
+    document.getElementById("f").href = google(new URL("models/prueba/ritmo-sin-clearcoat.glb", page).href, "F");
     document.getElementById("d").addEventListener("click", () => { log("D pulsado"); location.href = intent("com.google.ar.core", "ar_only", "D"); });
-    for (const id of ["a", "b", "c"]) document.getElementById(id).addEventListener("click", () => log(id.toUpperCase() + " pulsado"));
+    for (const id of ["a", "b", "c", "e", "f"]) document.getElementById(id).addEventListener("click", () => log(id.toUpperCase() + " pulsado"));
     addEventListener("hashchange", () => { if (location.hash.startsWith("#fallo-")) log("Volvió sin abrir: " + location.hash.slice(7)); });
     document.addEventListener("visibilitychange", () => log(document.hidden ? "La página pasó a segundo plano (se abrió otra app)" : "De vuelta en la página"));
     document.getElementById("ua").textContent = "Navegador: " + navigator.userAgent;
