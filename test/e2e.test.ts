@@ -79,6 +79,29 @@ describe.skipIf(!existsSync("dist/index.html") || !CHROME)("e2e (requiere `npm r
     expect(await page.getByLabel("2 módulos · 120 cm").isChecked()).toBe(true);
     expect(await page.getByLabel("Lacado salvia").isChecked()).toBe(true);
     expect(await page.getByLabel("Patas de acero negro").isChecked()).toBe(true);
+    // La portada muestra el diseño de referencia (igual que el póster); la base elegida, en el configurador
+    await wake(page);
+    await page.waitForTimeout(500);
+    expect(await page.evaluate(() => (window as any).__ritmo.base())).toBe("zocalo");
+    await page.evaluate(() => document.getElementById("configura")?.scrollIntoView());
+    await page.waitForTimeout(800);
+    expect(await page.evaluate(() => (window as any).__ritmo.base())).toBe("patas");
+    await page.close();
+  });
+
+  it("bajar la calidad en marcha (sin sombras) no rompe el render", async () => {
+    const page = await browser.newPage({ viewport: { width: 360, height: 720 } });
+    const glErrors: string[] = [];
+    page.on("console", (m) => {
+      if (/GL_INVALID|WebGL: INVALID/i.test(m.text())) glErrors.push(m.text());
+    });
+    await page.goto(`${base}?poster`);
+    await page.waitForFunction(() => (window as any).__ritmo, null, { timeout: 30_000 });
+    await page.waitForTimeout(800);
+    await page.evaluate(() => (window as any).__ritmo.setQuality("baja"));
+    await page.mouse.wheel(0, 40);
+    await page.waitForTimeout(1000);
+    expect(glErrors).toEqual([]);
     await page.close();
   });
 

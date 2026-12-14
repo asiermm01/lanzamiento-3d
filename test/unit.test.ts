@@ -161,3 +161,21 @@ describe("modelos pregenerados para la RA", () => {
     expect(missing).toEqual([]);
   });
 });
+
+describe("RA nativa", () => {
+  it("el intent de Scene Viewer apunta al modelo publicado y vuelve a la página si falla", async () => {
+    (globalThis as any).location ??= { href: "https://asiermm01.github.io/lanzamiento-3d/" };
+    const { sceneViewerIntent } = await import("../src/config/ar");
+    const url = sceneViewerIntent(
+      { modules: 4, finish: "salvia", base: "patas" },
+      "Ritmo",
+      "https://asiermm01.github.io/lanzamiento-3d/?m=4#configura",
+    );
+    expect(url.startsWith("intent://arvr.google.com/scene-viewer/1.0?")).toBe(true);
+    expect(decodeURIComponent(url)).toContain("models/ritmo-4-salvia-patas.glb");
+    expect(url).toContain("mode=ar_preferred");
+    expect(url).toContain("package=com.google.android.googlequicksearchbox");
+    expect(decodeURIComponent(url)).toContain("lanzamiento-3d/?m=4#ra-no-disponible");
+    expect(url.endsWith(";end;")).toBe(true);
+  });
+});

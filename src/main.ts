@@ -6,6 +6,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText } from "gsap/SplitText";
 import Lenis from "lenis";
 import { download, exportGlb, exportUsdz, openAR } from "./config/ar";
+import { DEFAULT_CONFIG } from "./config/state";
 import { arLabel, setupConfigurator } from "./config/ui";
 import { isSoftwareRenderer, probeSoftwareGpu, Stage, webglAvailable } from "./scene/stage";
 import { buildKeyframes, type Keyframe, snappedStateAt, stateAt } from "./story/keyframes";
@@ -151,7 +152,9 @@ function boot() {
       goal.explode = 0;
     }
     const goalRotation = inConfig ? (ui.angle * Math.PI) / 180 : 0;
-    sb.setBase(ui.config.base);
+    // La base elegida solo se aplica en el configurador: el relato muestra siempre el diseño de
+    // referencia (el mismo que el póster), aunque se llegue con un enlace compartido.
+    sb.setBase(inConfig ? ui.config.base : DEFAULT_CONFIG.base);
     if (reduced) {
       Object.assign(shown, goal);
       rotation = goalRotation;
@@ -221,12 +224,22 @@ function boot() {
     },
   });
 
+  // Chrome vuelve aquí si el móvil no tiene Scene Viewer
+  if (location.hash === "#ra-no-disponible") {
+    history.replaceState(null, "", location.pathname + location.search);
+    ui.setStatus("Tu móvil no tiene la app de realidad aumentada de Google. Puedes descargar el modelo 3D.");
+  }
+
   stage.onQualityChange = (q) => {
     document.documentElement.dataset.calidad = q;
   };
 
   // Exponer para pruebas automatizadas y para scripts/export-models.mjs
   (window as unknown as { __ritmo: object }).__ritmo = {
+    /** Fuerza un nivel de calidad (pruebas de la degradación adaptativa). */
+    setQuality: (q: "alta" | "media" | "baja") => stage.setQuality(q),
+    /** Base visible ahora mismo en la escena. */
+    base: () => (sb.baseHeight === brand.dimensions.legHeight ? "patas" : "zocalo"),
     /** Exporta una configuración concreta (GLB o USDZ) en base64, sin alterar la escena visible. */
     async exportModel(c: { modules: 2 | 3 | 4; finish: FinishId; base: BaseId }, format: "glb" | "usdz") {
       const prev = {

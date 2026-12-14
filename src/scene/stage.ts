@@ -152,7 +152,17 @@ export class Stage {
     this.key.shadow.mapSize.set(q === "alta" ? 2048 : 1024, q === "alta" ? 2048 : 1024);
     this.key.shadow.map?.dispose();
     this.key.shadow.map = null;
-    this.renderer.shadowMap.enabled = q !== "baja";
+    const shadows = q !== "baja";
+    if (this.renderer.shadowMap.enabled !== shadows) {
+      this.renderer.shadowMap.enabled = shadows;
+      // Los shaders se compilan con o sin sombras: hay que recompilarlos al cambiar,
+      // o los materiales siguen leyendo un mapa de sombras que ya no existe y el mueble desaparece.
+      this.scene.traverse((o) => {
+        const m = (o as THREE.Mesh).material;
+        if (!m) return;
+        for (const mat of Array.isArray(m) ? m : [m]) mat.needsUpdate = true;
+      });
+    }
     this.resize();
     this.onQualityChange?.(q);
   }

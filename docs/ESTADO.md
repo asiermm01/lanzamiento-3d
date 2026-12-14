@@ -28,3 +28,9 @@ Verificación al cierre: `npm run build` + `npm test` → 22 tests en verde (uni
 - Portada en móvil: fondo difuminado tras el texto.
 - Configurador en móvil: hoja inferior fija y mueble encuadrado en la mitad superior.
 - RA: modelos pregenerados (18 configuraciones en GLB y USDZ, `public/models/`, `scripts/export-models.mjs`) para usar Scene Viewer (Android) y Quick Look (iOS), más estables que WebXR.
+
+### Segunda prueba en el Oppo (14 dic 2026, noche)
+
+- Corregido: al bajar la calidad en marcha (sin sombras) los shaders no se recompilaban y el mueble desaparecía para siempre (errores GL_INVALID_OPERATION). Ahora se recompilan; test e2e de regresión.
+- Corregido: la portada aplicaba la base del enlace compartido (patas) y no coincidía con el póster (zócalo). La base elegida solo se aplica en el configurador; test e2e.
+- RA: en Android se abre Scene Viewer con un intent lanzado dentro del propio toque (sin esperas); en iOS, Quick Look con un enlace rel="ar". Si falta la app, Chrome vuelve con #ra-no-disponible y se explica. Pendiente de confirmar en un móvil real.
