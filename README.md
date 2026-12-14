@@ -51,7 +51,8 @@ Scripts auxiliares:
 
 ## Medidas (14 dic 2026, entorno sin GPU)
 
-- Lighthouse móvil: rendimiento 92 · accesibilidad 100 · buenas prácticas 100 · SEO 100 (tras añadir robots.txt).
+- Lighthouse móvil: rendimiento 92 · accesibilidad 100 · buenas prácticas 100 · SEO 100.
+- Lighthouse escritorio: 100 · 100 · 100 · 100.
 - Peso total de la carga inicial: ~330 KB. model-viewer y los exportadores (~440 KB) solo si se usan.
 - axe-core WCAG 2.1 A/AA: 0 violaciones en escritorio y en móvil con movimiento reducido.
 
