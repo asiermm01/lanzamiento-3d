@@ -58,7 +58,7 @@ export const POSES: Record<string, SceneState> = {
     modules: 3,
     explode: 0,
     finish: 0,
-    mlift: -0.78,
+    mlift: -0.95,
     mfar: 1.35,
   },
   especificaciones: { ...base, px: 1.7, py: 0.85, pz: 4.3, ty: 0.4, shift: -0.5, modules: 3, finish: 0 },

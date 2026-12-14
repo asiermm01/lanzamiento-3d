@@ -173,8 +173,8 @@ describe("RA nativa", () => {
     );
     expect(url.startsWith("intent://arvr.google.com/scene-viewer/1.0?")).toBe(true);
     expect(decodeURIComponent(url)).toContain("models/ritmo-4-salvia-patas.glb");
-    expect(url).toContain("mode=ar_preferred");
-    expect(url).toContain("package=com.google.android.googlequicksearchbox");
+    expect(url).toContain("mode=ar_only");
+    expect(url).toContain("package=com.google.ar.core");
     expect(decodeURIComponent(url)).toContain("lanzamiento-3d/?m=4#ra-no-disponible");
     expect(url.endsWith(";end;")).toBe(true);
   });

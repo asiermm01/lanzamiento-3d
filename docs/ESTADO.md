@@ -34,3 +34,10 @@ Verificación al cierre: `npm run build` + `npm test` → 22 tests en verde (uni
 - Corregido: al bajar la calidad en marcha (sin sombras) los shaders no se recompilaban y el mueble desaparecía para siempre (errores GL_INVALID_OPERATION). Ahora se recompilan; test e2e de regresión.
 - Corregido: la portada aplicaba la base del enlace compartido (patas) y no coincidía con el póster (zócalo). La base elegida solo se aplica en el configurador; test e2e.
 - RA: en Android se abre Scene Viewer con un intent lanzado dentro del propio toque (sin esperas); en iOS, Quick Look con un enlace rel="ar". Si falta la app, Chrome vuelve con #ra-no-disponible y se explica. Pendiente de confirmar en un móvil real.
+
+### Tercera prueba en el Oppo (14 dic 2026, noche)
+
+- Scroll del configurador: la hoja fija de 170vh con scroll interno se soltaba al final y tapaba el mueble, y competía con el scroll de la página. Ahora es una sección de una pantalla (100svh) con un panel compacto sin scroll interno (opciones en filas horizontales, títulos de grupo solo para lectores de pantalla). Comprobado a 360×720, 412×800 y 412×915.
+- Un `fieldset` con filas sin salto ensanchaba la página a ~570 px y el móvil alejaba todo el diseño: `min-width: 0` y `overflow-x: clip` en body.
+- La capa 3D mide 100lvh y en táctil se ignoran los cambios solo de alto (barra del navegador), para que el encuadre no salte al hacer scroll.
+- RA en Android: Scene Viewer a través de ARCore (`mode=ar_only`, `package=com.google.ar.core`). Si no abre, Chrome vuelve cambiando solo el # (sin recargar): ahora se detecta con `hashchange`, se avisa y el siguiente toque usa la RA del navegador (WebXR).

@@ -39,8 +39,8 @@ export function modelUrl(c: { modules: number; finish: string; base: string }, e
  * Devuelve false si el dispositivo no la admite.
  */
 /**
- * Intent de Android que abre Scene Viewer (la RA nativa de Google) con el modelo publicado.
- * Si el móvil no tiene la app, Chrome vuelve a la página con #ra-no-disponible.
+ * Intent de Android que abre Scene Viewer (la RA nativa de Google) a través de ARCore, que es lo que
+ * tiene cualquier móvil con RA (no depende de la app de Google). Si no se puede abrir, Chrome vuelve a la página con #ra-no-disponible.
  */
 export function sceneViewerIntent(
   c: { modules: number; finish: string; base: string },
@@ -49,14 +49,14 @@ export function sceneViewerIntent(
 ): string {
   const params = new URLSearchParams({
     file: modelUrl(c, "glb"),
-    mode: "ar_preferred",
+    mode: "ar_only",
     title: label,
     resizable: "false",
   });
   const fallback = `${pageUrl.split("#")[0]}#ra-no-disponible`;
   return (
     `intent://arvr.google.com/scene-viewer/1.0?${params}#Intent;scheme=https;` +
-    "package=com.google.android.googlequicksearchbox;action=android.intent.action.VIEW;" +
+    "package=com.google.ar.core;action=android.intent.action.VIEW;" +
     `S.browser_fallback_url=${encodeURIComponent(fallback)};end;`
   );
 }
@@ -65,10 +65,14 @@ const isAndroid = () => /android/i.test(navigator.userAgent);
 const isIOS = () =>
   /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
-export async function openAR(c: { modules: number; finish: string; base: string }, label: string): Promise<boolean> {
+export async function openAR(
+  c: { modules: number; finish: string; base: string },
+  label: string,
+  native = true,
+): Promise<boolean> {
   // Android e iOS: se lanza la RA nativa en el mismo instante del toque (sin esperas), porque los
   // navegadores solo abren otra app si la orden llega dentro del gesto del usuario.
-  if (isAndroid()) {
+  if (native && isAndroid()) {
     location.href = sceneViewerIntent(c, label);
     return true;
   }

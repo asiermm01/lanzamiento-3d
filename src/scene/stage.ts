@@ -75,7 +75,14 @@ export class Stage {
     this.scene.add(this.pivot);
 
     this.resize();
-    window.addEventListener("resize", () => this.resize());
+    // En táctil, la barra del navegador cambia el alto al hacer scroll: solo se reajusta si cambia el ancho
+    let lastW = window.innerWidth;
+    window.addEventListener("resize", () => {
+      const touch = window.matchMedia("(pointer: coarse)").matches;
+      if (touch && window.innerWidth === lastW) return;
+      lastW = window.innerWidth;
+      this.resize();
+    });
     document.addEventListener("visibilitychange", () => (document.hidden ? this.stop() : this.start()));
   }
 

@@ -102,7 +102,13 @@ function boot() {
     frames = buildKeyframes(boxes, window.innerHeight);
   };
   measure();
-  window.addEventListener("resize", measure);
+  // Igual que el lienzo: en táctil se ignoran los cambios solo de alto (barra del navegador)
+  let measuredW = window.innerWidth;
+  window.addEventListener("resize", () => {
+    if (window.matchMedia("(pointer: coarse)").matches && window.innerWidth === measuredW) return;
+    measuredW = window.innerWidth;
+    measure();
+  });
   document.fonts?.ready.then(measure);
 
   // --- Estado mostrado (amortiguado) y entrada
@@ -202,11 +208,12 @@ function boot() {
   }
 
   // --- Acciones del configurador
+  let arNative = true;
   ui.bindActions({
     ar: async () => {
       ui.setStatus("Preparando el modelo…");
       try {
-        const ok = await openAR(ui.config, arLabel(ui.config));
+        const ok = await openAR(ui.config, arLabel(ui.config), arNative);
         ui.setStatus(
           ok
             ? ""
@@ -224,11 +231,16 @@ function boot() {
     },
   });
 
-  // Chrome vuelve aquí si el móvil no tiene Scene Viewer
-  if (location.hash === "#ra-no-disponible") {
+  // Si Android no puede abrir el visor nativo, Chrome vuelve a la página cambiando solo el #
+  // (sin recargar): se avisa y el siguiente intento usa la RA del navegador.
+  const nativeArFailed = () => {
+    if (location.hash !== "#ra-no-disponible") return;
     history.replaceState(null, "", location.pathname + location.search);
-    ui.setStatus("Tu móvil no tiene la app de realidad aumentada de Google. Puedes descargar el modelo 3D.");
-  }
+    arNative = false;
+    ui.setStatus("No se pudo abrir el visor de RA de Google. Vuelve a pulsar para usar la RA del navegador.");
+  };
+  window.addEventListener("hashchange", nativeArFailed);
+  nativeArFailed();
 
   stage.onQualityChange = (q) => {
     document.documentElement.dataset.calidad = q;
