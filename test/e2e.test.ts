@@ -1,0 +1,109 @@
+import { existsSync, readFileSync } from "node:fs";
+import { AxeBuilder } from "@axe-core/playwright";
+import { type Browser, chromium } from "playwright-core";
+import { type PreviewServer, preview } from "vite";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
+const CHROME = ["/usr/bin/google-chrome", "/usr/bin/chromium"].find((p) => existsSync(p));
+/** En CI no hay GPU (render por software): el 3D arranca con la primera interacción. */
+async function wake(page: import("playwright-core").Page) {
+  await page.mouse.wheel(0, 1);
+  await page.waitForFunction(() => document.documentElement.dataset.webgl === "si", null, { timeout: 30_000 });
+}
+const GL_ARGS = ["--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"];
+
+describe.skipIf(!existsSync("dist/index.html") || !CHROME)("e2e (requiere `npm run build`)", () => {
+  let server: PreviewServer;
+  let base: string;
+  let browser: Browser;
+
+  beforeAll(async () => {
+    server = await preview({ preview: { port: 0, host: "127.0.0.1" }, logLevel: "silent" });
+    base = server.resolvedUrls?.local[0] ?? "";
+    browser = await chromium.launch({ executablePath: CHROME, args: GL_ARGS });
+  });
+  afterAll(async () => {
+    await browser?.close();
+    await new Promise<void>((r) => server.httpServer.close(() => r()));
+  });
+
+  it("carga sin errores, con WebGL y sin violaciones WCAG A/AA", async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const page = await ctx.newPage();
+    const errors: string[] = [];
+    page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto(base);
+    // Antes de interactuar: el póster está visible y no se ha creado el 3D
+    expect(await page.locator(".poster").isVisible()).toBe(true);
+    await wake(page);
+    await page.waitForTimeout(2000);
+    const axe = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`)).toEqual([]);
+    expect(errors).toEqual([]);
+    await ctx.close();
+  });
+
+  it("el configurador actualiza precio, descripción y URL, y exporta un GLB válido", async () => {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
+    await page.goto(`${base}#configura`);
+    await wake(page);
+    await page.waitForTimeout(1500);
+    await page.getByLabel("4 módulos · 240 cm").check();
+    await page.getByLabel("Nogal").check();
+    await page.getByLabel("Patas de acero negro").check();
+    expect(new URL(page.url()).search).toBe("?m=4&f=nogal&b=patas");
+    expect((await page.locator("#precio").textContent())?.replace(/\s/g, " ")).toBe("2490 €");
+    expect(await page.locator("#descripcion").textContent()).toContain("4 módulos (240 cm)");
+
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("button", { name: "Descargar modelo 3D" }).click(),
+    ]);
+    expect(download.suggestedFilename()).toBe("ritmo-4-modulos-nogal.glb");
+    const buf = readFileSync((await download.path()) as string);
+    expect(buf.subarray(0, 4).toString()).toBe("glTF");
+    expect(buf.length).toBeGreaterThan(50_000);
+    await expect.poll(() => page.locator("#estado").textContent()).toContain("Modelo descargado");
+
+    // En escritorio la RA no está disponible: mensaje claro, sin errores
+    await page.getByRole("button", { name: "Ver en tu espacio (RA)" }).click();
+    await expect.poll(() => page.locator("#estado").textContent(), { timeout: 20_000 }).toMatch(/móvil/);
+    await page.close();
+  });
+
+  it("abre una configuración compartida desde la URL", async () => {
+    const page = await browser.newPage();
+    await page.goto(`${base}?m=2&f=salvia&b=patas`);
+    expect(await page.getByLabel("2 módulos · 120 cm").isChecked()).toBe(true);
+    expect(await page.getByLabel("Lacado salvia").isChecked()).toBe(true);
+    expect(await page.getByLabel("Patas de acero negro").isChecked()).toBe(true);
+    await page.close();
+  });
+
+  it("con movimiento reducido no hay scroll suave ni animaciones y sigue siendo accesible", async () => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+    const page = await ctx.newPage();
+    await page.goto(base);
+    await wake(page);
+    expect(await page.evaluate(() => (window as unknown as { __ritmo: { lenis: unknown } }).__ritmo.lenis)).toBeNull();
+    const axe = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+    expect(axe.violations.map((v) => v.id)).toEqual([]);
+    await ctx.close();
+  });
+
+  it("sin WebGL muestra el póster y explica la limitación", async () => {
+    const noGl = await chromium.launch({
+      executablePath: CHROME,
+      args: ["--no-sandbox", "--disable-webgl", "--disable-webgl2"],
+    });
+    const page = await noGl.newPage();
+    await page.goto(base);
+    expect(await page.evaluate(() => document.documentElement.dataset.webgl)).toBe("no");
+    expect(await page.locator(".poster").isVisible()).toBe(true);
+    await page.getByRole("button", { name: "Descargar modelo 3D" }).click();
+    expect(await page.locator("#estado").textContent()).toContain("no puede mostrar el modelo 3D");
+    await noGl.close();
+  });
+});

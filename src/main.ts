@@ -1,0 +1,230 @@
+import "@fontsource-variable/fraunces";
+import "@fontsource-variable/inter";
+import "./styles.css";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { SplitText } from "gsap/SplitText";
+import Lenis from "lenis";
+import { download, exportGlb, openAR } from "./config/ar";
+import { arLabel, setupConfigurator } from "./config/ui";
+import { isSoftwareRenderer, probeSoftwareGpu, Stage, webglAvailable } from "./scene/stage";
+import { buildKeyframes, type Keyframe, snappedStateAt, stateAt } from "./story/keyframes";
+import { FINISH_ORDER, POSES, type SceneState, SECTION_ORDER } from "./story/poses";
+import { applyThemeToDocument, brand } from "./theme/brand";
+
+gsap.registerPlugin(ScrollTrigger, SplitText);
+applyThemeToDocument();
+
+const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const canvas = document.getElementById("escena") as HTMLCanvasElement;
+const poster = document.querySelector<HTMLImageElement>(".poster");
+const loader = document.getElementById("cargador") as HTMLElement;
+const ui = setupConfigurator(document.getElementById("configurador") as HTMLFormElement);
+
+function showFallback(reason: string) {
+  canvas.hidden = true;
+  if (poster) poster.hidden = false;
+  loader.hidden = true;
+  loader.classList.add("done");
+  document.documentElement.dataset.webgl = "no";
+  ui.bindActions({
+    ar: async () => ui.setStatus(reason),
+    download: async () => ui.setStatus(reason),
+  });
+}
+
+if (!webglAvailable()) {
+  showFallback("Tu navegador no puede mostrar el modelo 3D. Prueba con otro navegador o dispositivo.");
+} else {
+  // El póster (render real del mismo encuadre) se ve al instante; el 3D lo sustituye sin que se note.
+  // Con GPU real arranca en cuanto el navegador queda libre. Sin aceleración gráfica (render por CPU)
+  // espera a la primera interacción para no bloquear la carga.
+  const softwareGpu = probeSoftwareGpu();
+  let booted = false;
+  const go = () => {
+    if (booted) return;
+    booted = true;
+    boot();
+  };
+  if (softwareGpu) {
+    const events = ["pointerdown", "keydown", "wheel", "touchstart", "scroll"] as const;
+    const once = () => {
+      for (const e of events) window.removeEventListener(e, once);
+      go();
+    };
+    for (const e of events) window.addEventListener(e, once, { passive: true });
+  } else {
+    const start = () => {
+      const idle = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => void })
+        .requestIdleCallback;
+      if (idle) idle(go, { timeout: 2500 });
+      else setTimeout(go, 600);
+    };
+    if (document.readyState === "complete") start();
+    else window.addEventListener("load", start, { once: true });
+  }
+}
+
+function boot() {
+  const stage = new Stage(canvas);
+  const sb = stage.sideboard;
+  // Sin aceleración gráfica: calidad baja desde el inicio y sin animación de entrada continua
+  const software = isSoftwareRenderer(stage.renderer);
+  if (software) stage.setQuality("baja");
+  const animateIntro = !reduced && !software;
+  document.documentElement.dataset.webgl = "si";
+
+  // --- Scroll suave (solo sin movimiento reducido)
+  let lenis: Lenis | null = null;
+  if (!reduced) {
+    lenis = new Lenis({ lerp: 0.1 });
+    lenis.on("scroll", ScrollTrigger.update);
+    gsap.ticker.add((t) => lenis?.raf(t * 1000));
+    gsap.ticker.lagSmoothing(0);
+  }
+
+  // --- Fotogramas clave a partir de las secciones
+  let frames: Keyframe[] = [];
+  const measure = () => {
+    const boxes = SECTION_ORDER.map((id) => {
+      const el = document.getElementById(id) as HTMLElement;
+      const r = el.getBoundingClientRect();
+      return { id, top: r.top + window.scrollY, height: r.height };
+    });
+    frames = buildKeyframes(boxes, window.innerHeight);
+  };
+  measure();
+  window.addEventListener("resize", measure);
+  document.fonts?.ready.then(measure);
+
+  // --- Estado mostrado (amortiguado) y entrada
+  const shown: SceneState = { ...(POSES.revelacion as SceneState) };
+  const intro = { light: animateIntro ? 0 : 1, dolly: animateIntro ? 0.9 : 0 };
+  let rotation = 0;
+  let currentSection = "revelacion";
+
+  const apply = (s: SceneState) => {
+    const aspect = window.innerWidth / window.innerHeight;
+    const shift = aspect > 1.05 ? s.shift : 0;
+    // En vertical se desplaza el encuadre hacia abajo: el mueble queda en la mitad superior
+    const lift = aspect < 0.8 ? -0.42 : 0;
+    // En vertical la cámara se aleja un 20 % para que quepa el mueble entero
+    const far = aspect < 0.8 ? 1.2 : 1;
+    stage.target.set(s.tx + shift, s.ty + lift, s.tz);
+    stage.camera.position.set(
+      stage.target.x + (s.px - s.tx) * far,
+      stage.target.y + (s.py - s.ty) * far,
+      stage.target.z + (s.pz - s.tz) * far + intro.dolly,
+    );
+    if (Math.abs(stage.camera.fov - s.fov) > 0.01) {
+      stage.camera.fov = s.fov;
+      stage.camera.updateProjectionMatrix();
+    }
+    stage.key.intensity = 3.2 * s.light * intro.light;
+    sb.setModules(s.modules);
+    sb.setExplode(s.explode);
+    const f = Math.min(Math.max(s.finish, 0), FINISH_ORDER.length - 1);
+    const i = Math.floor(f);
+    const from = FINISH_ORDER[i] ?? "roble";
+    const to = FINISH_ORDER[Math.min(i + 1, FINISH_ORDER.length - 1)] ?? from;
+    stage.wood.blend(from, to, f - i);
+    stage.pivot.rotation.y = rotation;
+    stage.invalidate();
+  };
+
+  const tick = (_time: number, deltaMs: number) => {
+    const y = window.scrollY;
+    const { state: target, section } = reduced ? snappedStateAt(frames, y) : stateAt(frames, y);
+    currentSection = section;
+    const inConfig = section === "configura";
+    const goal: SceneState = { ...target };
+    if (inConfig) {
+      goal.modules = ui.config.modules;
+      goal.finish = FINISH_ORDER.indexOf(ui.config.finish);
+      goal.explode = 0;
+    }
+    const goalRotation = inConfig ? (ui.angle * Math.PI) / 180 : 0;
+    sb.setBase(ui.config.base);
+    if (reduced) {
+      Object.assign(shown, goal);
+      rotation = goalRotation;
+    } else {
+      const k = 1 - Math.exp(-(deltaMs / 1000) * 5);
+      let moving = false;
+      for (const key of Object.keys(goal) as (keyof SceneState)[]) {
+        const d = goal[key] - shown[key];
+        if (Math.abs(d) > 1e-4) moving = true;
+        shown[key] += d * k;
+      }
+      const dr = goalRotation - rotation;
+      if (Math.abs(dr) > 1e-4) moving = true;
+      rotation += dr * k;
+      if (!moving && !introRunning) return;
+    }
+    apply(shown);
+  };
+  let introRunning = animateIntro;
+  gsap.ticker.add(tick);
+  ui.onChange(() => stage.invalidate());
+
+  // --- Carga y entrada
+  apply(shown);
+  stage.start();
+  gsap.to(".loader-bar", { scaleX: 1, duration: reduced ? 0 : 0.6, ease: "power2.out" });
+  loader.classList.add("done");
+  if (animateIntro) {
+    gsap
+      .timeline({ delay: 0.3, onComplete: () => (introRunning = false) })
+      .to(intro, { light: 1, duration: 2.2, ease: "power2.inOut" }, 0)
+      .to(intro, { dolly: 0, duration: 2.6, ease: "power3.out" }, 0)
+      .from(".hero .copy > *", { y: 24, opacity: 0, duration: 1, stagger: 0.12, ease: "power3.out" }, 0.6);
+  }
+  if (!reduced) {
+    for (const h of document.querySelectorAll<HTMLElement>("section:not(.hero) h2")) {
+      const split = SplitText.create(h, { type: "lines", mask: "lines", aria: "auto" });
+      gsap.from(split.lines, {
+        yPercent: 100,
+        duration: 0.9,
+        stagger: 0.08,
+        ease: "power3.out",
+        scrollTrigger: { trigger: h, start: "top 85%" },
+      });
+    }
+  }
+
+  // --- Acciones del configurador
+  ui.bindActions({
+    ar: async () => {
+      ui.setStatus("Preparando el modelo…");
+      try {
+        const ok = await openAR(sb.exportSnapshot(), arLabel(ui.config));
+        ui.setStatus(
+          ok
+            ? ""
+            : "La realidad aumentada funciona en móviles compatibles (Android con ARCore o iPhone). Copia el enlace y ábrelo en tu móvil.",
+        );
+      } catch {
+        ui.setStatus("No se pudo abrir la realidad aumentada en este dispositivo.");
+      }
+    },
+    download: async () => {
+      ui.setStatus("Generando el modelo 3D…");
+      const blob = await exportGlb(sb.exportSnapshot());
+      download(blob, `${brand.product.toLowerCase()}-${ui.config.modules}-modulos-${ui.config.finish}.glb`);
+      ui.setStatus(`Modelo descargado (${Math.round(blob.size / 1024)} KB, formato GLB).`);
+    },
+  });
+
+  stage.onQualityChange = (q) => {
+    document.documentElement.dataset.calidad = q;
+  };
+
+  // Exponer para pruebas automatizadas
+  (window as unknown as { __ritmo: object }).__ritmo = {
+    stage,
+    get section() {
+      return currentSection;
+    },
+    lenis,
+  };
+}

@@ -1,0 +1,60 @@
+# Ritmo · Landing de lanzamiento 3D (demo de portfolio)
+
+Lanzamiento del aparador modular **Ritmo** de **Lindero** (marca ficticia): narrativa con scroll,
+modelo 3D **generado por código** (sin recursos de terceros), configurador con precio y enlace
+compartible, exportación a GLB y realidad aumentada en móvil.
+
+> Demo de portfolio. Lindero y Ritmo no existen; no se realizan pedidos.
+
+## Stack (todo gratuito)
+
+- Vite + TypeScript, Three.js 0.183, GSAP 3 (ScrollTrigger, SplitText) y Lenis.
+- Tipografías Fraunces e Inter (OFL) autoalojadas con Fontsource.
+- model-viewer (Apache 2.0) para la RA; se carga solo al pulsar el botón.
+- Tests: Vitest + Playwright + axe-core. Medición: Lighthouse.
+
+## Arrancar
+
+```bash
+npm install
+npm run dev        # desarrollo
+npm run build      # tsc + build de producción en dist/
+npm test           # unitarios + e2e (el e2e necesita `npm run build` y Chrome/Chromium)
+```
+
+Scripts auxiliares:
+- `node scripts/shots.mjs [secciones] [desk|movil]`: capturas de cada sección en `out/`.
+- `node scripts/poster.mjs`: regenera `public/poster.jpg` y `public/poster-movil.jpg` a partir del render real.
+
+## Arquitectura
+
+| Archivo | Qué hace |
+|---|---|
+| `src/theme/brand.ts` | **Tema intercambiable**: colores, tipografías, textos de marca, acabados, medidas y precios |
+| `src/model/sideboard.ts` | Aparador paramétrico: módulos continuos 2–4, despiece 0–1, base intercambiable, exportación |
+| `src/model/materials.ts` | Veta de madera generada en canvas y material con mezcla continua entre acabados |
+| `src/scene/stage.ts` | Escena, luz rasante, sombras, render bajo demanda y calidad adaptativa |
+| `src/story/poses.ts` · `keyframes.ts` | Poses de cámara por sección y su interpolación según el scroll |
+| `src/config/*` | Estado del configurador (URL), precio, UI accesible, exportación GLB/USDZ y RA |
+| `src/main.ts` | Arranque, mejora progresiva y animaciones |
+
+## Decisiones de rendimiento y accesibilidad
+
+- **Mejora progresiva**: el póster (render real del mismo encuadre) se ve al instante. Con GPU, el 3D
+  arranca cuando el navegador queda libre y sustituye al póster con un fundido. **Sin aceleración gráfica**
+  (render por CPU) el 3D espera a la primera interacción y arranca en calidad baja y sin animación de entrada.
+- **Render bajo demanda**: solo se dibuja cuando algo cambia (ahorra batería).
+- **Calidad adaptativa**: si en 10 fotogramas no se llega a 28 fps, baja resolución y sombras.
+- **Contenido real en HTML**: el 3D es decorativo (`aria-hidden`), salvo el configurador, que usa controles nativos.
+- **Movimiento reducido**: sin scroll suave ni animaciones; la cámara salta entre poses.
+- **Sin WebGL**: póster estático y mensajes claros en las acciones 3D.
+
+## Medidas (14 dic 2026, entorno sin GPU)
+
+- Lighthouse móvil: rendimiento 92 · accesibilidad 100 · buenas prácticas 100 · SEO 100 (tras añadir robots.txt).
+- Peso total de la carga inicial: ~330 KB. model-viewer y los exportadores (~440 KB) solo si se usan.
+- axe-core WCAG 2.1 A/AA: 0 violaciones en escritorio y en móvil con movimiento reducido.
+
+Pendiente de medir en dispositivos reales: fps en un móvil medio y la RA en Android e iOS.
+
+Adaptar la demo a otra marca: ver [THEME.md](THEME.md). Créditos y licencias: [CREDITS.md](CREDITS.md).

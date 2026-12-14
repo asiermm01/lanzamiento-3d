@@ -1,0 +1,15 @@
+# Estado de las tareas LAN (sesión autónoma, 14 dic 2026)
+
+| Tarea | Estado | Qué se hizo | Qué falta |
+|---|---|---|---|
+| LAN-01 Brief | ✅ | Producto (aparador modular Ritmo), marca ficticia Lindero, público, estructura, métricas. En Notion. | Validar contigo el concepto. |
+| LAN-02 Identidad | 🟡 | Dirección base en código: logotipo SVG, paleta con contrastes testados, Fraunces + Inter, principios de motion y tema intercambiable. | Diseñar la identidad en Illustrator y Figma (o aprobar la base). |
+| LAN-03 Modelo 3D | ✅ | Modelo paramétrico por código: 2–4 módulos, acanalado con normales analíticas, despiece, base de zócalo o patas, veta procedural. 0 € y sin licencias. | — |
+| LAN-04 Storyboard | 🟡 | Storyboard de 7 secciones en Notion e implementado. | Llevarlo a Figma (móvil y escritorio) contigo. |
+| LAN-05 Escena y rendimiento | ✅ | Escena con luz rasante y sombras suaves, render bajo demanda, calidad adaptativa, detección de GPU por software, póster como mejora progresiva, versión sin WebGL. | Medir fps en un móvil real. |
+| LAN-06 Narrativa | ✅ | Interpolación de cámara, acabados, módulos y despiece según el scroll, con amortiguación; Lenis; SplitText; foco y teclado; modo de movimiento reducido. | Ajustes finos de dirección de arte contigo. |
+| LAN-07 Configurador y RA | 🟡 | Configurador accesible (tamaño, acabado, base, giro), precio, URL compartible, descarga GLB y RA con model-viewer (GLB y USDZ generados en el navegador). | Probar la RA en Android e iOS reales. |
+| LAN-08 Pulido y publicación | 🟡 | Lighthouse móvil 92 / 100 / 100 / 100; axe sin violaciones; metadatos OG; robots.txt. | Publicar en Cloudflare Pages o GitHub Pages (necesita tu aprobación y tu cuenta). |
+| LAN-09 Caso de estudio | 🟡 | THEME.md (adaptar a otra marca en menos de 4 h) y borrador del caso de estudio en Notion. | Vídeo del proceso y publicación. |
+
+Verificación al cierre: `npm run build` + `npm test` → 22 tests en verde (unitarios y e2e con Chromium real y axe).

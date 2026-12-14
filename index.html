@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ritmo · Aparador modular de madera maciza · Lindero</title>
+    <meta name="description" content="Ritmo, el aparador modular de Lindero: puertas acanaladas de madera maciza, de 120 a 240 cm, en roble, nogal o lacado salvia. Configúralo en 3D y velo en tu espacio." />
+    <meta property="og:title" content="Ritmo · Aparador modular de madera maciza" />
+    <meta property="og:description" content="Configura el aparador Ritmo en 3D y míralo en tu salón con realidad aumentada." />
+    <meta property="og:image" content="/poster.jpg" />
+    <meta name="theme-color" content="#f3efe8" />
+    <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <a class="skip" href="#contenido">Saltar al contenido</a>
+    <div class="demo-banner" role="note">Demo de portfolio · Lindero es una marca ficticia</div>
+    <header class="site">
+      <img class="logo" src="/brand/lindero.svg" alt="Lindero" width="160" height="29" />
+      <nav aria-label="Secciones">
+        <a href="#materia">Materia</a>
+        <a href="#oficio">Oficio</a>
+        <a href="#configura">Configura</a>
+      </nav>
+    </header>
+
+    <div class="stage" aria-hidden="true">
+      <canvas id="escena"></canvas>
+      <picture class="poster-wrap">
+        <source media="(max-aspect-ratio: 4/5)" srcset="/poster-movil.jpg" />
+        <img class="poster" src="/poster.jpg" alt="" width="1600" height="900" fetchpriority="high" />
+      </picture>
+      <div class="loader" id="cargador"><span class="loader-bar"></span></div>
+    </div>
+
+    <main id="contenido">
+      <section class="panel hero" id="revelacion" data-pose="revelacion">
+        <div class="copy">
+          <p class="eyebrow">Nuevo · Colección 2027</p>
+          <h1><span class="title-product">Ritmo</span><span class="title-sub">Aparador modular de madera maciza</span></h1>
+          <p class="lead">Puertas acanaladas talladas una a una, módulos que crecen contigo y tres acabados que envejecen bien.</p>
+          <p class="cta-row"><a class="btn" href="#configura">Configura el tuyo</a></p>
+        </div>
+        <p class="scroll-hint">Desliza para descubrirlo</p>
+      </section>
+
+      <section class="panel" id="ritmo" data-pose="ritmo" aria-labelledby="h-ritmo">
+        <div class="copy">
+          <p class="eyebrow">01 · Ritmo</p>
+          <h2 id="h-ritmo">Cuarenta y ocho estrías por módulo</h2>
+          <p>El acanalado atrapa la luz rasante y la convierte en un ritmo de sombras que cambia a lo largo del día. Cada estría tiene 12,5 mm de paso y 3,5 mm de profundidad.</p>
+        </div>
+      </section>
+
+      <section class="panel tall" id="materia" data-pose="materia" aria-labelledby="h-materia">
+        <div class="copy sticky">
+          <p class="eyebrow">02 · Materia</p>
+          <h2 id="h-materia">Tres acabados, una misma madera honesta</h2>
+          <ul class="finishes">
+            <li><strong>Roble natural.</strong> Roble europeo aceitado, veta suave y tono miel.</li>
+            <li><strong>Nogal.</strong> Nogal americano macizo, oscuro y profundo.</li>
+            <li><strong>Lacado salvia.</strong> Lacado mate al agua sobre roble; la veta se intuye bajo el color.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="panel tall" id="modular" data-pose="modular" aria-labelledby="h-modular">
+        <div class="copy sticky">
+          <p class="eyebrow">03 · Modular</p>
+          <h2 id="h-modular">De 120 a 240 cm. Crece contigo.</h2>
+          <p>Ritmo se compone de módulos de 60 cm que se unen sin herramientas. Empieza con dos y añade el tercero o el cuarto cuando cambie tu casa.</p>
+        </div>
+      </section>
+
+      <section class="panel" id="oficio" data-pose="oficio" aria-labelledby="h-oficio">
+        <div class="copy">
+          <p class="eyebrow">04 · Oficio</p>
+          <h2 id="h-oficio">Hecho para durar generaciones</h2>
+          <dl class="specs-mini">
+            <dt>Estructura</dt><dd>Tablero macizo de 18 mm con uniones de espiga</dd>
+            <dt>Tapa</dt><dd>25 mm de grosor con canto suavizado</dd>
+            <dt>Puertas</dt><dd>Apertura por pulsación, sin tiradores</dd>
+            <dt>Interior</dt><dd>Balda regulable en cada módulo</dd>
+          </dl>
+        </div>
+      </section>
+
+      <section class="panel configurator" id="configura" data-pose="configura" aria-labelledby="h-configura">
+        <div class="copy">
+          <p class="eyebrow">05 · Configura el tuyo</p>
+          <h2 id="h-configura">Tu Ritmo, a tu medida</h2>
+          <form id="configurador" class="config-form">
+            <fieldset>
+              <legend>Tamaño</legend>
+              <div class="options">
+                <label><input type="radio" name="modules" value="2" /> <span>2 módulos · 120 cm</span></label>
+                <label><input type="radio" name="modules" value="3" /> <span>3 módulos · 180 cm</span></label>
+                <label><input type="radio" name="modules" value="4" /> <span>4 módulos · 240 cm</span></label>
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend>Acabado</legend>
+              <div class="options swatches">
+                <label><input type="radio" name="finish" value="roble" /> <span class="swatch" style="--sw: #c49a6c"></span><span>Roble natural</span></label>
+                <label><input type="radio" name="finish" value="nogal" /> <span class="swatch" style="--sw: #5e3d27"></span><span>Nogal</span></label>
+                <label><input type="radio" name="finish" value="salvia" /> <span class="swatch" style="--sw: #8d9a83"></span><span>Lacado salvia</span></label>
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend>Base</legend>
+              <div class="options">
+                <label><input type="radio" name="base" value="zocalo" /> <span>Zócalo de madera</span></label>
+                <label><input type="radio" name="base" value="patas" /> <span>Patas de acero negro</span></label>
+              </div>
+            </fieldset>
+            <div class="angle">
+              <label for="angulo">Girar el mueble</label>
+              <input type="range" id="angulo" min="-60" max="60" step="1" value="0" aria-valuetext="0 grados" />
+            </div>
+            <div class="summary" aria-live="polite">
+              <p class="price"><span id="precio">—</span> <small>precio orientativo de demo</small></p>
+              <p class="desc" id="descripcion"></p>
+            </div>
+            <div class="actions">
+              <button type="button" class="btn" id="ver-ra">Ver en tu espacio (RA)</button>
+              <button type="button" class="btn secondary" id="copiar">Copiar enlace</button>
+              <button type="button" class="btn secondary" id="descargar">Descargar modelo 3D</button>
+            </div>
+            <p class="status" id="estado" role="status"></p>
+          </form>
+        </div>
+      </section>
+
+      <section class="panel specs" id="especificaciones" data-pose="especificaciones" aria-labelledby="h-specs">
+        <div class="copy">
+          <p class="eyebrow">06 · Especificaciones</p>
+          <h2 id="h-specs">Ficha técnica</h2>
+          <table>
+            <caption class="visually-hidden">Medidas y materiales de Ritmo</caption>
+            <tbody>
+              <tr><th scope="row">Ancho</th><td>120, 180 o 240 cm</td></tr>
+              <tr><th scope="row">Fondo</th><td>45 cm</td></tr>
+              <tr><th scope="row">Alto</th><td>75 cm con zócalo · 83 cm con patas</td></tr>
+              <tr><th scope="row">Materiales</th><td>Roble europeo o nogal americano macizos; lacado al agua</td></tr>
+              <tr><th scope="row">Plazo</th><td>6 a 8 semanas, hecho a pedido</td></tr>
+            </tbody>
+          </table>
+          <p class="cta-row"><a class="btn" href="#configura">Reserva tu Ritmo</a></p>
+          <p class="fine">Demo de portfolio: Lindero y Ritmo son una marca y un producto ficticios. No se realizan pedidos.</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>Concepto, dirección de arte y desarrollo: portfolio de diseño y desarrollo creativo. Modelo 3D generado por código; sin recursos de terceros con licencia.</p>
+    </footer>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

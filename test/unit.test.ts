@@ -1,0 +1,148 @@
+import * as THREE from "three";
+import { describe, expect, it } from "vitest";
+import { DEFAULT_CONFIG, heightCm, parseConfig, priceOf, serializeConfig, widthCm } from "../src/config/state";
+import { createFlutedGeometry, Sideboard } from "../src/model/sideboard";
+import { buildKeyframes, snappedStateAt, stateAt } from "../src/story/keyframes";
+import { POSES, SECTION_ORDER } from "../src/story/poses";
+import { brand } from "../src/theme/brand";
+
+// Contraste WCAG 2.x
+function lum(hex: string) {
+  const [r, g, b] = [1, 3, 5]
+    .map((i) => Number.parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)) as [number, number, number];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+const contrast = (a: string, b: string) => {
+  const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p) as [number, number];
+  return (x + 0.05) / (y + 0.05);
+};
+
+describe("paleta accesible", () => {
+  const c = brand.colors;
+  it("texto principal tinta sobre papel > 15:1", () => expect(contrast(c.ink, c.paper)).toBeGreaterThan(15));
+  it("texto secundario sobre papel ≥ 4,5:1", () => expect(contrast(c.muted, c.paper)).toBeGreaterThanOrEqual(4.5));
+  it("botón: papel sobre acento ≥ 4,5:1", () => expect(contrast(c.paper, c.accent)).toBeGreaterThanOrEqual(4.5));
+});
+
+describe("configuración en la URL", () => {
+  it("lee valores válidos", () => {
+    expect(parseConfig("?m=4&f=nogal&b=patas")).toEqual({ modules: 4, finish: "nogal", base: "patas" });
+  });
+  it("ignora valores inválidos o inyectados", () => {
+    expect(parseConfig("?m=9&f=<script>&b=x")).toEqual(DEFAULT_CONFIG);
+    expect(parseConfig("")).toEqual(DEFAULT_CONFIG);
+  });
+  it("ida y vuelta", () => {
+    const c = { modules: 2, finish: "salvia", base: "patas" } as const;
+    expect(parseConfig(serializeConfig(c))).toEqual(c);
+  });
+});
+
+describe("precio y medidas", () => {
+  it("precios orientativos coherentes y redondeados a la decena", () => {
+    expect(priceOf({ modules: 3, finish: "roble", base: "zocalo" })).toBe(1690);
+    expect(priceOf({ modules: 2, finish: "roble", base: "zocalo" })).toBe(1290);
+    expect(priceOf({ modules: 4, finish: "nogal", base: "patas" })).toBe(2490);
+    for (const p of [priceOf({ modules: 4, finish: "salvia", base: "patas" })]) expect(p % 10).toBe(0);
+  });
+  it("medidas coinciden con la ficha técnica", () => {
+    expect([2, 3, 4].map((m) => widthCm({ modules: m as 2 | 3 | 4 }))).toEqual([120, 180, 240]);
+    expect(heightCm({ base: "zocalo" })).toBe(75);
+    expect(heightCm({ base: "patas" })).toBe(83);
+  });
+});
+
+describe("modelo paramétrico", () => {
+  const mats = { wood: new THREE.MeshStandardMaterial(), steel: new THREE.MeshStandardMaterial() };
+  const sb = new Sideboard(mats, brand.dimensions);
+  /** Caja de las piezas visibles (Box3.setFromObject también cuenta las ocultas). */
+  const bbox = () => {
+    sb.group.updateMatrixWorld(true);
+    const box = new THREE.Box3();
+    sb.group.traverseVisible((o) => {
+      const m = o as THREE.Mesh;
+      if (m.isMesh) box.union(new THREE.Box3().setFromObject(m, true));
+    });
+    return box;
+  };
+
+  it("el ancho real coincide con el número de módulos (más el vuelo de la tapa)", () => {
+    for (const m of [2, 3, 4]) {
+      sb.setModules(m);
+      sb.setExplode(0);
+      const size = bbox().getSize(new THREE.Vector3());
+      expect(size.x).toBeCloseTo(m * 0.6 + 0.012, 2);
+    }
+  });
+  it("la altura coincide con la ficha (zócalo y patas)", () => {
+    sb.setModules(3);
+    sb.setBase("zocalo");
+    expect(bbox().max.y).toBeCloseTo(0.745, 2);
+    sb.setBase("patas");
+    expect(bbox().max.y).toBeCloseTo(0.825, 2);
+    expect(bbox().min.y).toBeCloseTo(0, 2);
+    sb.setBase("zocalo");
+  });
+  it("el despiece separa la tapa y adelanta las puertas", () => {
+    sb.setExplode(0);
+    const closed = bbox();
+    sb.setExplode(1);
+    const open = bbox();
+    expect(open.max.y).toBeGreaterThan(closed.max.y + 0.2);
+    expect(open.max.z).toBeGreaterThan(closed.max.z + 0.25);
+    sb.setExplode(0);
+  });
+  it("el estado continuo de módulos crece desde el borde (sin huecos)", () => {
+    sb.setModules(3.5);
+    const size = bbox().getSize(new THREE.Vector3());
+    expect(size.x).toBeCloseTo(3.5 * 0.6 + 0.012, 2);
+  });
+  it("la exportación contiene solo piezas visibles y sin despiece", () => {
+    sb.setModules(2);
+    sb.setExplode(1);
+    const snap = sb.exportSnapshot();
+    const size = new THREE.Box3().setFromObject(snap).getSize(new THREE.Vector3());
+    expect(size.x).toBeCloseTo(1.212, 2);
+    expect(size.y).toBeCloseTo(0.745, 2);
+    expect(snap.children.some((c) => c.name.startsWith("pata"))).toBe(false);
+  });
+  it("el acanalado tiene 48 estrías con normales unitarias", () => {
+    const g = createFlutedGeometry(0.6, 0.6, 48);
+    const n = g.getAttribute("normal");
+    for (let i = 0; i < n.count; i += 37) {
+      expect(Math.hypot(n.getX(i), n.getY(i), n.getZ(i))).toBeCloseTo(1, 5);
+    }
+    expect(g.getAttribute("position").count).toBe((48 * 8 + 1) * 2);
+  });
+});
+
+describe("narrativa", () => {
+  const vh = 900;
+  let top = 0;
+  const boxes = SECTION_ORDER.map((id) => {
+    const h = id === "materia" || id === "modular" ? vh * 2.2 : vh;
+    const b = { id, top, height: h };
+    top += h;
+    return b;
+  });
+  const frames = buildKeyframes(boxes, vh);
+
+  it("empieza en la pose de revelación y llega a cada sección", () => {
+    expect(stateAt(frames, 0).state).toEqual(POSES.revelacion);
+    for (const f of frames) expect(snappedStateAt(frames, f.y).section).toBe(f.section);
+  });
+  it("las secciones altas recorren los tres acabados y crecen de 2 a 4 módulos", () => {
+    const materia = frames.filter((f) => f.section === "materia");
+    expect(materia.map((f) => f.state.finish)).toEqual([0, 2]);
+    const modular = frames.filter((f) => f.section === "modular");
+    expect(modular.map((f) => f.state.modules)).toEqual([2, 4]);
+  });
+  it("los fotogramas están ordenados y la interpolación es continua", () => {
+    for (let i = 1; i < frames.length; i++)
+      expect((frames[i] as { y: number }).y).toBeGreaterThan((frames[i - 1] as { y: number }).y);
+    const a = stateAt(frames, 1000).state.pz;
+    const b = stateAt(frames, 1001).state.pz;
+    expect(Math.abs(a - b)).toBeLessThan(0.01);
+  });
+});
