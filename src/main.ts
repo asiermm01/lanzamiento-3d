@@ -8,6 +8,7 @@ import Lenis from "lenis";
 import { download, exportGlb, exportUsdz, openAR } from "./config/ar";
 import { DEFAULT_CONFIG } from "./config/state";
 import { arLabel, setupConfigurator } from "./config/ui";
+import { primeWebXRSupport } from "./config/webxr";
 import { isSoftwareRenderer, probeSoftwareGpu, Stage, webglAvailable } from "./scene/stage";
 import { buildKeyframes, type Keyframe, snappedStateAt, stateAt } from "./story/keyframes";
 import { FINISH_ORDER, POSES, type SceneState, SECTION_ORDER } from "./story/poses";
@@ -208,20 +209,39 @@ function boot() {
   }
 
   // --- Acciones del configurador
+  primeWebXRSupport();
   let arNative = true;
   ui.bindActions({
     ar: async () => {
-      ui.setStatus("Preparando el modelo…");
-      try {
-        const ok = await openAR(ui.config, arLabel(ui.config), arNative);
+      ui.setStatus("");
+      // Mueble sin el giro del configurador: en RA se gira deslizando
+      const model = () => {
+        const r = stage.pivot.rotation.y;
+        stage.pivot.rotation.y = 0;
+        stage.pivot.updateMatrixWorld(true);
+        const m = sb.exportSnapshot();
+        stage.pivot.rotation.y = r;
+        stage.pivot.updateMatrixWorld(true);
+        return m;
+      };
+      const route = openAR(
+        ui.config,
+        arLabel(ui.config),
+        model,
+        {
+          onStart: () => stage.stop(),
+          onEnd: () => {
+            stage.start();
+            stage.invalidate();
+          },
+          onError: (m) => ui.setStatus(m),
+        },
+        arNative,
+      );
+      if (route === "ninguna")
         ui.setStatus(
-          ok
-            ? ""
-            : "La realidad aumentada funciona en móviles compatibles (Android con ARCore o iPhone). Copia el enlace y ábrelo en tu móvil.",
+          "La realidad aumentada funciona en móviles compatibles (Android con ARCore o iPhone). Copia el enlace y ábrelo en tu móvil.",
         );
-      } catch {
-        ui.setStatus("No se pudo abrir la realidad aumentada en este dispositivo.");
-      }
     },
     download: async () => {
       ui.setStatus("Generando el modelo 3D…");
@@ -237,7 +257,7 @@ function boot() {
     if (location.hash !== "#ra-no-disponible") return;
     history.replaceState(null, "", location.pathname + location.search);
     arNative = false;
-    ui.setStatus("No se pudo abrir el visor de RA de Google. Vuelve a pulsar para usar la RA del navegador.");
+    ui.setStatus("No se pudo abrir el visor de RA de Google en este móvil.");
   };
   window.addEventListener("hashchange", nativeArFailed);
   nativeArFailed();

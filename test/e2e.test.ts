@@ -89,6 +89,43 @@ describe.skipIf(!existsSync("dist/index.html") || !CHROME)("e2e (requiere `npm r
     await page.close();
   });
 
+  it("RA: en escritorio explica la limitación y con WebXR pide la sesión dentro del toque", async () => {
+    const desk = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    await desk.goto(`${base}#configura`);
+    await wake(desk);
+    await desk.locator("#ver-ra").click();
+    await expect.poll(() => desk.locator("#estado").textContent()).toMatch(/móviles compatibles/);
+    await desk.close();
+
+    // Navegador con WebXR simulado: la sesión debe pedirse con el gesto aún activo
+    const ctx = await browser.newContext({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true });
+    await ctx.addInitScript(() => {
+      const w = window as any;
+      w.__xr = { calls: 0, activeAtCall: null };
+      Object.defineProperty(navigator, "xr", {
+        value: {
+          isSessionSupported: async () => true,
+          requestSession: () => {
+            w.__xr.calls++;
+            w.__xr.activeAtCall = navigator.userActivation?.isActive ?? null;
+            return Promise.reject(new DOMException("simulado", "NotSupportedError"));
+          },
+        },
+      });
+    });
+    const page = await ctx.newPage();
+    await page.goto(`${base}?poster#configura`);
+    await page.waitForFunction(() => (window as any).__ritmo, null, { timeout: 30_000 });
+    await page.evaluate(() => document.getElementById("configura")?.scrollIntoView());
+    await page.locator("#ver-ra").tap();
+    await expect.poll(() => page.locator("#estado").textContent()).toMatch(/No se pudo iniciar/);
+    const xr = await page.evaluate(() => (window as any).__xr);
+    expect(xr.calls).toBe(1);
+    expect(xr.activeAtCall).toBe(true);
+    expect(await page.locator(".ra-overlay").count()).toBe(0);
+    await ctx.close();
+  });
+
   it("bajar la calidad en marcha (sin sombras) no rompe el render", async () => {
     const page = await browser.newPage({ viewport: { width: 360, height: 720 } });
     const glErrors: string[] = [];

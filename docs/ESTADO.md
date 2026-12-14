@@ -41,3 +41,10 @@ Verificación al cierre: `npm run build` + `npm test` → 22 tests en verde (uni
 - Un `fieldset` con filas sin salto ensanchaba la página a ~570 px y el móvil alejaba todo el diseño: `min-width: 0` y `overflow-x: clip` en body.
 - La capa 3D mide 100lvh y en táctil se ignoran los cambios solo de alto (barra del navegador), para que el encuadre no salte al hacer scroll.
 - RA en Android: Scene Viewer a través de ARCore (`mode=ar_only`, `package=com.google.ar.core`). Si no abre, Chrome vuelve cambiando solo el # (sin recargar): ahora se detecta con `hashchange`, se avisa y el siguiente toque usa la RA del navegador (WebXR).
+
+### RA propia con WebXR (14 dic 2026, noche)
+
+- Diagnóstico en el Oppo con `public/prueba-ra.html` (temporal): Scene Viewer se abre y se cierra al instante incluso con el modelo de ejemplo de Google (Avocado), y por ARCore no se abre nada. El visor de Google no funciona en ese móvil; el modelo no es la causa (pasa el validador oficial de glTF sin errores).
+- Nueva RA propia en `src/config/webxr.ts` (Three.js + WebXR): anillo de suelo, toque para colocar, ancla de ARCore (o punto fijo sin anclas), deslizar para girar, Recolocar, Salir, sombra suave y escala 1:1. La sesión se pide de forma síncrona dentro del toque (test e2e con WebXR simulado que lo comprueba).
+- Orden de rutas: iOS → Quick Look; WebXR disponible → RA propia; Android sin WebXR → Scene Viewer; resto → mensaje. Fuera `@google/model-viewer`.
+- Pendiente: confirmar en el Oppo que el mueble se queda fijo.
