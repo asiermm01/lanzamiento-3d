@@ -66,6 +66,7 @@ if (!webglAvailable()) {
 }
 
 function boot() {
+  loader.hidden = false;
   const stage = new Stage(canvas);
   const sb = stage.sideboard;
   // Sin aceleración gráfica: calidad baja desde el inicio y sin animación de entrada continua

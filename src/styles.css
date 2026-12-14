@@ -383,6 +383,10 @@ h2 {
 
 /* Móvil: el texto va abajo, el mueble arriba */
 @media (max-width: 760px) {
+  header.site {
+    background: var(--paper);
+    box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 10%, transparent);
+  }
   header.site nav {
     display: none;
   }
