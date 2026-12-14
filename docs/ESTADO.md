@@ -18,3 +18,4 @@ Verificación al cierre: `npm run build` + `npm test` → 22 tests en verde (uni
 
 - Marca «Lindero» y producto «Ritmo» aprobados. La identidad base se pulirá en Figma (bloque E).
 - Repositorio público (pieza de portfolio).
+- Integración continua y despliegue gratuito en GitHub Pages (`.github/workflows/ci.yml`): build, tests con Chrome real y axe, y Lighthouse con umbrales mínimos (móvil 85/95/95/90, escritorio 90/95/95/90). El despliegue solo se activa cuando se habilitan las Pages del repositorio.
