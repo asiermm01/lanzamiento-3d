@@ -146,3 +146,18 @@ describe("narrativa", () => {
     expect(Math.abs(a - b)).toBeLessThan(0.01);
   });
 });
+
+describe("modelos pregenerados para la RA", () => {
+  it("existen los 18 GLB y 18 USDZ (ejecuta scripts/export-models.mjs si falla)", async () => {
+    const { existsSync } = await import("node:fs");
+    const missing: string[] = [];
+    for (const m of [2, 3, 4])
+      for (const f of ["roble", "nogal", "salvia"])
+        for (const b of ["zocalo", "patas"])
+          for (const ext of ["glb", "usdz"]) {
+            const file = `public/models/ritmo-${m}-${f}-${b}.${ext}`;
+            if (!existsSync(file)) missing.push(file);
+          }
+    expect(missing).toEqual([]);
+  });
+});

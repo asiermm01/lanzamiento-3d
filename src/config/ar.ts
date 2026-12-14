@@ -4,13 +4,13 @@ import type * as THREE from "three";
 export async function exportGlb(object: THREE.Object3D): Promise<Blob> {
   const { GLTFExporter } = await import("three/examples/jsm/exporters/GLTFExporter.js");
   const exporter = new GLTFExporter();
-  const result = await exporter.parseAsync(object, { binary: true, onlyVisible: true, maxTextureSize: 1024 });
+  const result = await exporter.parseAsync(object, { binary: true, onlyVisible: true, maxTextureSize: 512 });
   return new Blob([result as ArrayBuffer], { type: "model/gltf-binary" });
 }
 
 export async function exportUsdz(object: THREE.Object3D): Promise<Blob> {
   const { USDZExporter } = await import("three/examples/jsm/exporters/USDZExporter.js");
-  const data = await new USDZExporter().parseAsync(object as THREE.Object3D, { maxTextureSize: 1024 });
+  const data = await new USDZExporter().parseAsync(object as THREE.Object3D, { maxTextureSize: 512 });
   return new Blob([data], { type: "model/vnd.usdz+zip" });
 }
 
@@ -27,20 +27,26 @@ export function download(blob: Blob, filename: string) {
 
 type ModelViewerEl = HTMLElement & { canActivateAR: boolean; activateAR: () => Promise<void> };
 
+/** URL pública del modelo pregenerado (scripts/export-models.mjs) para una configuración. */
+export function modelUrl(c: { modules: number; finish: string; base: string }, ext: "glb" | "usdz"): string {
+  return new URL(`${import.meta.env.BASE_URL}models/ritmo-${c.modules}-${c.finish}-${c.base}.${ext}`, location.href)
+    .href;
+}
+
 /**
- * Abre la realidad aumentada con model-viewer (WebXR en Android, Quick Look en iOS).
+ * Abre la realidad aumentada con model-viewer usando modelos estáticos con URL pública:
+ * Scene Viewer (app nativa de Google, la más estable en Android), Quick Look en iOS y, si no, WebXR.
  * Devuelve false si el dispositivo no la admite.
  */
-export async function openAR(object: THREE.Object3D, label: string): Promise<boolean> {
-  const [glb, usdz] = await Promise.all([exportGlb(object), exportUsdz(object)]);
+export async function openAR(c: { modules: number; finish: string; base: string }, label: string): Promise<boolean> {
   await import("@google/model-viewer");
   document.querySelector("model-viewer#ra")?.remove();
   const mv = document.createElement("model-viewer") as ModelViewerEl;
   mv.id = "ra";
-  mv.setAttribute("src", URL.createObjectURL(glb));
-  mv.setAttribute("ios-src", URL.createObjectURL(usdz));
+  mv.setAttribute("src", modelUrl(c, "glb"));
+  mv.setAttribute("ios-src", modelUrl(c, "usdz"));
   mv.setAttribute("ar", "");
-  mv.setAttribute("ar-modes", "webxr quick-look");
+  mv.setAttribute("ar-modes", "scene-viewer quick-look webxr");
   mv.setAttribute("ar-scale", "fixed");
   mv.setAttribute("ar-placement", "floor");
   mv.setAttribute("alt", label);

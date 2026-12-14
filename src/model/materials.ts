@@ -46,6 +46,8 @@ export function createGrainTexture(size = 512): THREE.CanvasTexture {
     ctx.fillRect(r() * size, r() * c.height, 1, 2 + r() * 6);
   }
   const t = new THREE.CanvasTexture(c);
+  // Al exportar a GLB, la veta (en escala de grises) se guarda como JPEG: mucho más ligera que PNG
+  t.userData.mimeType = "image/jpeg";
   t.wrapS = THREE.RepeatWrapping;
   t.wrapT = THREE.RepeatWrapping;
   t.colorSpace = THREE.SRGBColorSpace;

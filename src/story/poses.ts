@@ -16,6 +16,9 @@ export interface SceneState {
   explode: number;
   /** 0 = roble, 1 = nogal, 2 = salvia (continuo). */
   finish: number;
+  /** Solo en pantallas verticales: desplazamiento vertical del encuadre y factor de distancia. */
+  mlift: number;
+  mfar: number;
 }
 
 export const FINISH_ORDER: FinishId[] = ["roble", "nogal", "salvia"];
@@ -33,6 +36,8 @@ const base: SceneState = {
   modules: 3,
   explode: 0,
   finish: 0,
+  mlift: -0.42,
+  mfar: 1.2,
 };
 
 /** Pose al ENTRAR en cada sección (id de la sección → estado). */
@@ -42,7 +47,20 @@ export const POSES: Record<string, SceneState> = {
   materia: { ...base, px: -1.9, py: 1.05, pz: 2.7, tx: 0, ty: 0.38, shift: -0.45 },
   modular: { ...base, px: 0.4, py: 1.0, pz: 5.0, ty: 0.38, shift: -0.6, modules: 2, finish: 2 },
   oficio: { ...base, px: -2.3, py: 1.65, pz: 3.1, ty: 0.5, shift: -0.5, modules: 3, explode: 1, finish: 2 },
-  configura: { ...base, px: 0.6, py: 0.95, pz: 4.7, ty: 0.4, shift: -0.5, modules: 3, explode: 0, finish: 0 },
+  // En móvil el mueble sube a la mitad superior: abajo está la hoja del configurador
+  configura: {
+    ...base,
+    px: 0.6,
+    py: 0.95,
+    pz: 4.7,
+    ty: 0.4,
+    shift: -0.5,
+    modules: 3,
+    explode: 0,
+    finish: 0,
+    mlift: -0.78,
+    mfar: 1.35,
+  },
   especificaciones: { ...base, px: 1.7, py: 0.85, pz: 4.3, ty: 0.4, shift: -0.5, modules: 3, finish: 0 },
 };
 
@@ -50,6 +68,8 @@ export const POSES: Record<string, SceneState> = {
 export const INNER: Record<string, Partial<SceneState>> = {
   materia: { finish: 2, px: -1.4, pz: 2.9 },
   modular: { modules: 4, pz: 5.8 },
+  // Mantiene la pose mientras se usa el configurador (la sección es alta en móvil)
+  configura: {},
 };
 
 export const SECTION_ORDER = Object.keys(POSES);

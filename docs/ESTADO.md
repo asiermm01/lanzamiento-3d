@@ -20,3 +20,11 @@ Verificación al cierre: `npm run build` + `npm test` → 22 tests en verde (uni
 - Repositorio público (pieza de portfolio).
 - Integración continua y despliegue gratuito en GitHub Pages (`.github/workflows/ci.yml`): build, tests con Chrome real y axe, y Lighthouse con umbrales mínimos (móvil 85/95/95/90, escritorio 90/95/95/90). El despliegue solo se activa cuando se habilitan las Pages del repositorio.
 - **Publicada** en https://asiermm01.github.io/lanzamiento-3d/ (GitHub Pages, 0 €). PageSpeed Insights en producción: móvil 100/100/100/100 (LCP 0,9 s) y escritorio 100/100/100/100. 60 fps en PC con GPU.
+
+## Ajustes tras la prueba en un Oppo Reno4 Z (Android), 14 dic 2026
+
+- Relevo póster → 3D sin salto: encuadre con campo de visión horizontal constante en vertical y sin animación de acercamiento inicial; póster regenerado en calidad alta.
+- Fluidez: en móvil se empieza en calidad media y se baja antes (por debajo de 45 fps a media, de 30 a baja).
+- Portada en móvil: fondo difuminado tras el texto.
+- Configurador en móvil: hoja inferior fija y mueble encuadrado en la mitad superior.
+- RA: modelos pregenerados (18 configuraciones en GLB y USDZ, `public/models/`, `scripts/export-models.mjs`) para usar Scene Viewer (Android) y Quick Look (iOS), más estables que WebXR.

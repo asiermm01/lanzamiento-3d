@@ -10,13 +10,13 @@ const browser = await chromium.launch({
   args: ["--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
 });
 const page = await browser.newPage({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1 });
-await page.goto(`http://localhost:${PORT}/`);
+await page.goto(`http://localhost:${PORT}/?poster`);
 await page.waitForTimeout(5000);
 await page.addStyleTag({ content: "main,header,.demo-banner,footer,.loader{visibility:hidden!important}" });
 await page.waitForTimeout(300);
 await page.screenshot({ path: "public/poster.jpg", type: "jpeg", quality: 78 });
 const mob = await browser.newPage({ viewport: { width: 430, height: 932 }, deviceScaleFactor: 2 });
-await mob.goto(`http://localhost:${PORT}/`);
+await mob.goto(`http://localhost:${PORT}/?poster`);
 await mob.waitForTimeout(6000);
 await mob.addStyleTag({ content: "main,header,.demo-banner,footer,.loader{visibility:hidden!important}" });
 await mob.waitForTimeout(300);

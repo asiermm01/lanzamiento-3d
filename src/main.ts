@@ -5,12 +5,12 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText } from "gsap/SplitText";
 import Lenis from "lenis";
-import { download, exportGlb, openAR } from "./config/ar";
+import { download, exportGlb, exportUsdz, openAR } from "./config/ar";
 import { arLabel, setupConfigurator } from "./config/ui";
 import { isSoftwareRenderer, probeSoftwareGpu, Stage, webglAvailable } from "./scene/stage";
 import { buildKeyframes, type Keyframe, snappedStateAt, stateAt } from "./story/keyframes";
 import { FINISH_ORDER, POSES, type SceneState, SECTION_ORDER } from "./story/poses";
-import { applyThemeToDocument, brand } from "./theme/brand";
+import { applyThemeToDocument, type BaseId, brand, type FinishId } from "./theme/brand";
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
 applyThemeToDocument();
@@ -39,7 +39,9 @@ if (!webglAvailable()) {
   // El póster (render real del mismo encuadre) se ve al instante; el 3D lo sustituye sin que se note.
   // Con GPU real arranca en cuanto el navegador queda libre. Sin aceleración gráfica (render por CPU)
   // espera a la primera interacción para no bloquear la carga.
-  const softwareGpu = probeSoftwareGpu();
+  // ?poster: modo para generar pósters y modelos (arranca ya y en calidad alta aunque no haya GPU)
+  const posterMode = new URLSearchParams(location.search).has("poster");
+  const softwareGpu = probeSoftwareGpu() && !posterMode;
   let booted = false;
   const go = () => {
     if (booted) return;
@@ -70,9 +72,13 @@ function boot() {
   const stage = new Stage(canvas);
   const sb = stage.sideboard;
   // Sin aceleración gráfica: calidad baja desde el inicio y sin animación de entrada continua
-  const software = isSoftwareRenderer(stage.renderer);
+  const software = isSoftwareRenderer(stage.renderer) && !new URLSearchParams(location.search).has("poster");
   if (software) stage.setQuality("baja");
-  const animateIntro = !reduced && !software;
+  // El póster ya muestra el encuadre final: el 3D empieza igual (sin acercamiento ni luz desde cero)
+  // para que el relevo póster → 3D no tenga saltos. Solo se anima el texto de la portada.
+  const animateIntro = false;
+  // Móviles y tabletas: empiezan en calidad media (la resolución alta pesa mucho en GPU modestas)
+  if (!software && window.matchMedia("(pointer: coarse)").matches) stage.setQuality("media");
   document.documentElement.dataset.webgl = "si";
 
   // --- Scroll suave (solo sin movimiento reducido)
@@ -108,9 +114,9 @@ function boot() {
     const aspect = window.innerWidth / window.innerHeight;
     const shift = aspect > 1.05 ? s.shift : 0;
     // En vertical se desplaza el encuadre hacia abajo: el mueble queda en la mitad superior
-    const lift = aspect < 0.8 ? -0.42 : 0;
+    const lift = aspect < 0.8 ? s.mlift : 0;
     // En vertical la cámara se aleja un 20 % para que quepa el mueble entero
-    const far = aspect < 0.8 ? 1.2 : 1;
+    const far = aspect < 0.8 ? s.mfar : 1;
     stage.target.set(s.tx + shift, s.ty + lift, s.tz);
     stage.camera.position.set(
       stage.target.x + (s.px - s.tx) * far,
@@ -177,8 +183,7 @@ function boot() {
     gsap
       .timeline({ delay: 0.3, onComplete: () => (introRunning = false) })
       .to(intro, { light: 1, duration: 2.2, ease: "power2.inOut" }, 0)
-      .to(intro, { dolly: 0, duration: 2.6, ease: "power3.out" }, 0)
-      .from(".hero .copy > *", { y: 24, opacity: 0, duration: 1, stagger: 0.12, ease: "power3.out" }, 0.6);
+      .to(intro, { dolly: 0, duration: 2.6, ease: "power3.out" }, 0);
   }
   if (!reduced) {
     for (const h of document.querySelectorAll<HTMLElement>("section:not(.hero) h2")) {
@@ -198,7 +203,7 @@ function boot() {
     ar: async () => {
       ui.setStatus("Preparando el modelo…");
       try {
-        const ok = await openAR(sb.exportSnapshot(), arLabel(ui.config));
+        const ok = await openAR(ui.config, arLabel(ui.config));
         ui.setStatus(
           ok
             ? ""
@@ -220,8 +225,27 @@ function boot() {
     document.documentElement.dataset.calidad = q;
   };
 
-  // Exponer para pruebas automatizadas
+  // Exponer para pruebas automatizadas y para scripts/export-models.mjs
   (window as unknown as { __ritmo: object }).__ritmo = {
+    /** Exporta una configuración concreta (GLB o USDZ) en base64, sin alterar la escena visible. */
+    async exportModel(c: { modules: 2 | 3 | 4; finish: FinishId; base: BaseId }, format: "glb" | "usdz") {
+      const prev = {
+        modules: sb.width / brand.dimensions.moduleWidth,
+        base: sb.baseHeight === brand.dimensions.legHeight ? "patas" : "zocalo",
+      };
+      sb.setModules(c.modules);
+      sb.setBase(c.base);
+      stage.wood.set(c.finish);
+      const snap = sb.exportSnapshot();
+      const blob = format === "glb" ? await exportGlb(snap) : await exportUsdz(snap);
+      sb.setModules(prev.modules);
+      sb.setBase(prev.base as BaseId);
+      stage.invalidate();
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      let bin = "";
+      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      return btoa(bin);
+    },
     stage,
     get section() {
       return currentSection;

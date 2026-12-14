@@ -401,18 +401,28 @@ h2 {
   .panel.tall {
     align-items: flex-end;
   }
-  /* Configurador como hoja inferior: el mueble sigue visible arriba */
+  /* Portada: mismo fondo difuminado que el resto para que el texto se lea sobre el mueble */
+  .hero .copy {
+    background: color-mix(in srgb, var(--paper) 82%, transparent);
+    backdrop-filter: blur(6px);
+    padding: 1rem;
+  }
+  /* Configurador: sección alta con la hoja fija abajo; el mueble queda visible en la mitad superior */
   .configurator {
-    padding: 0 0 0.75rem;
+    min-height: 170vh;
+    padding: 0;
     align-items: flex-end;
   }
   .configurator .copy {
+    position: sticky;
+    bottom: 0;
     width: 100%;
     max-width: none;
-    max-height: 56vh;
+    max-height: 52vh;
     overflow-y: auto;
     border-radius: 14px 14px 0 0;
-    background: color-mix(in srgb, var(--paper) 94%, transparent);
+    background: color-mix(in srgb, var(--paper) 95%, transparent);
+    box-shadow: 0 -6px 24px rgb(0 0 0 / 8%);
   }
   .demo-banner {
     top: 3.6rem;

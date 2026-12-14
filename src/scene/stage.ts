@@ -10,6 +10,9 @@ export interface Pose {
   fov?: number;
 }
 
+/** Proporción con la que se genera public/poster-movil.jpg (scripts/poster.mjs). */
+export const POSTER_MOBILE_ASPECT = 430 / 932;
+
 /** Escena, cámara, luces y bucle de render bajo demanda con calidad adaptativa. */
 export class Stage {
   readonly renderer: THREE.WebGLRenderer;
@@ -96,8 +99,11 @@ export class Stage {
     const h = this.canvas.clientHeight || window.innerHeight;
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
-    // En pantallas estrechas se aleja la cámara para que quepa el mueble
-    this.camera.zoom = w / h < 0.8 ? 0.5 : 1;
+    // En vertical se mantiene constante el campo de visión HORIZONTAL (igual que al generar el póster
+    // móvil a 430×932 con zoom 0,5): así el póster recortado con object-fit: cover coincide con el 3D
+    // en cualquier móvil y el relevo póster → 3D no tiene saltos.
+    const aspect = w / h;
+    this.camera.zoom = aspect < 0.8 ? (aspect * 0.5) / POSTER_MOBILE_ASPECT : 1;
     this.camera.updateProjectionMatrix();
     this.dirty = true;
   }
@@ -134,7 +140,9 @@ export class Stage {
     const avg = this.frameTimes.reduce((a, b) => a + b, 0) / this.frameTimes.length;
     this.frameTimes = [];
     const fps = 1000 / avg;
-    if (fps < 28 && this.quality !== "baja") this.setQuality(this.quality === "alta" ? "media" : "baja");
+    // Objetivo: fluidez. Por debajo de 45 fps baja a media; por debajo de 30, a baja.
+    if (this.quality === "alta" && fps < 45) this.setQuality("media");
+    else if (this.quality === "media" && fps < 30) this.setQuality("baja");
   }
 
   setQuality(q: "alta" | "media" | "baja") {
