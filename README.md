@@ -1,5 +1,7 @@
 # Ritmo · Landing de lanzamiento 3D (demo de portfolio)
 
+**Web publicada:** https://asiermm01.github.io/lanzamiento-3d/
+
 Lanzamiento del aparador modular **Ritmo** de **Lindero** (marca ficticia): narrativa con scroll,
 modelo 3D **generado por código** (sin recursos de terceros), configurador con precio y enlace
 compartible, exportación a GLB y realidad aumentada en móvil.
@@ -49,13 +51,22 @@ Scripts auxiliares:
 - **Movimiento reducido**: sin scroll suave ni animaciones; la cámara salta entre poses.
 - **Sin WebGL**: póster estático y mensajes claros en las acciones 3D.
 
-## Medidas (14 dic 2026, entorno sin GPU)
+## Medidas en producción (PageSpeed Insights, 14 dic 2026)
+
+| | Rendimiento | Accesibilidad | Buenas prácticas | SEO | LCP | TBT | CLS |
+|---|---|---|---|---|---|---|---|
+| Móvil (Moto G Power emulado, 4G lenta) | 100 | 100 | 100 | 100 | 0,9 s | 0 ms | 0,002 |
+| Escritorio | 100 | 100 | 100 | 100 | 0,2 s | 0 ms | 0,007 |
+
+Fluidez real en un PC con GPU (RTX 4070, Chrome): 60 fps de media recorriendo toda la página, peor fotograma 16,9 ms.
+
+## Medidas en local (entorno sin GPU)
 
 - Lighthouse móvil: rendimiento 92 · accesibilidad 100 · buenas prácticas 100 · SEO 100.
 - Lighthouse escritorio: 100 · 100 · 100 · 100.
 - Peso total de la carga inicial: ~330 KB. model-viewer y los exportadores (~440 KB) solo si se usan.
 - axe-core WCAG 2.1 A/AA: 0 violaciones en escritorio y en móvil con movimiento reducido.
 
-Pendiente de medir en dispositivos reales: fps en un móvil medio y la RA en Android e iOS.
+Pendiente de medir en dispositivos reales: fluidez en un móvil medio y la RA en Android e iOS.
 
 Adaptar la demo a otra marca: ver [THEME.md](THEME.md). Créditos y licencias: [CREDITS.md](CREDITS.md).
