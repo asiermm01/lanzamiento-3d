@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Caso de estudio: Ritmo, un lanzamiento en 3D que no hace esperar al móvil</title>
+    <meta name="description" content="Cómo diseñé y desarrollé la landing 3D de un aparador ficticio: modelo generado por código, configurador y realidad aumentada propia, con 100 sobre 100 en PageSpeed Insights." />
+    <meta property="og:title" content="Ritmo: un lanzamiento en 3D que no hace esperar al móvil" />
+    <meta property="og:description" content="Caso de estudio de una landing con modelo 3D generado por código, configurador y realidad aumentada." />
+    <meta property="og:image" content="https://asiermm01.github.io/lanzamiento-3d/poster.jpg" />
+    <meta name="theme-color" content="#2f3b31" />
+    <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./caso.css" />
+  </head>
+  <body>
+    <a class="skip" href="#contenido">Saltar al contenido</a>
+    <header class="top">
+      <div class="top-text">
+        <p class="kind">Caso de estudio de un proyecto propio</p>
+        <h1>Un lanzamiento en 3D que no hace esperar al móvil</h1>
+        <p class="lead">Ritmo es el lanzamiento de un aparador modular que no existe. Lo inventé para resolver un encargo que sí existe: enseñar un producto caro por internet sin que la web se haga pesada.</p>
+        <p class="links">
+          <a class="btn" href="../">Ver la web</a>
+          <a href="https://github.com/asiermm01/lanzamiento-3d">Ver el código</a>
+        </p>
+      </div>
+      <img class="top-img" src="./img/estrias.jpg" alt="Primer plano del aparador en roble, con el frente acanalado iluminado de lado" width="1440" height="900" fetchpriority="high" />
+    </header>
+
+    <main id="contenido">
+      <section class="brief" aria-labelledby="h-encargo">
+        <h2 id="h-encargo">El encargo que me puse</h2>
+        <div>
+          <p>Un mueble de diseño se compra con dudas: cuánto ocupa, cómo es el acabado de verdad, si cabrá en el salón. Una campaña emociona pero no responde. Una ficha de producto responde pero no emociona.</p>
+          <p>Quería una sola página que hiciera las dos cosas, en un móvil corriente y sin gastar un euro en recursos. Lindero, la marca, y Ritmo, el aparador, son ficticios: no hay ventas ni clientes que contar, así que aquí solo hay decisiones y medidas.</p>
+        </div>
+      </section>
+
+      <section class="wide" aria-labelledby="h-video">
+        <h2 id="h-video">El recorrido completo, en 18 segundos</h2>
+        <video controls muted playsinline preload="none" poster="./img/portada.jpg" width="1920" height="1080" aria-describedby="video-desc">
+          <source src="../docs/media/ritmo-demo-escritorio.mp4" type="video/mp4" />
+        </video>
+        <p id="video-desc" class="note">Vídeo sin sonido. La cámara recorre el aparador al hacer scroll, cambia de acabado, crece de dos a cuatro módulos, se despieza y termina en el configurador.</p>
+      </section>
+
+      <section class="decision" aria-labelledby="h-modelo">
+        <div class="text">
+          <h2 id="h-modelo">El mueble es código, no un archivo</h2>
+          <p>Lo habitual es descargar un modelo 3D ya hecho. Aquí el aparador se construye en el navegador a partir de sus medidas reales: módulos de 60 cm, 48 estrías por puerta y 12,5 mm entre una y otra.</p>
+          <p>Por eso puede crecer de dos a cuatro módulos en directo, despiezarse y cambiar de madera sin descargar nada más. También evita pagar licencias de modelos.</p>
+        </div>
+        <img src="./img/despiece.jpg" alt="Aparador lacado en verde salvia, despiezado: tapa, puertas, laterales y baldas separados" width="1440" height="900" loading="lazy" />
+      </section>
+
+      <section class="decision flip" aria-labelledby="h-carga">
+        <div class="text">
+          <h2 id="h-carga">Primero la imagen, después el 3D</h2>
+          <p>Lo primero que se ve es una imagen fija: un render del mismo encuadre. El 3D la sustituye cuando el navegador queda libre, sin saltos, y solo se vuelve a dibujar si algo cambia.</p>
+          <p>En marcha, la página mide su propia fluidez y baja la calidad si no llega. Sin aceleración gráfica o sin 3D, el contenido sigue ahí, porque todo el texto y los controles son HTML normal.</p>
+        </div>
+        <img src="./img/movil-portada.jpg" alt="Portada en un móvil: el aparador de roble arriba y el título Ritmo debajo" width="824" height="1720" loading="lazy" class="phone" />
+      </section>
+
+      <section class="decision" aria-labelledby="h-config">
+        <div class="text">
+          <h2 id="h-config">Un configurador que se puede compartir</h2>
+          <p>Tamaño, acabado y base dan 18 combinaciones. Cada una tiene su precio y su enlace: quien lo abre ve el mismo mueble. Los controles son HTML nativo, así que también se usan con el teclado.</p>
+          <p>En el móvil, el panel ocupa la mitad inferior y deja el mueble a la vista, sin un scroll dentro de otro.</p>
+        </div>
+        <img src="./img/configurador.jpg" alt="Configurador en escritorio con un aparador de cuatro módulos en nogal y patas de acero, 2490 euros" width="1440" height="900" loading="lazy" />
+      </section>
+
+      <section class="story" aria-labelledby="h-ra">
+        <h2 id="h-ra">La realidad aumentada falló en mi móvil, así que hice la mía</h2>
+        <div class="story-cols">
+          <p>El visor de Google se abría y se cerraba al instante en mi móvil de pruebas, un Oppo Reno4 Z. Probé con un modelo de ejemplo de la propia Google y pasó lo mismo: el problema no era el mueble.</p>
+          <p>Desarrollé una sesión propia con WebXR. Un anillo marca el suelo, tocas para colocar el aparador y queda sujeto a ese punto a tamaño real. Deslizar lo gira. Funciona en ese mismo Oppo.</p>
+          <p>En iPhone se usa el visor de Apple. Esa parte está hecha, pero todavía no la he probado en un iPhone real.</p>
+        </div>
+      </section>
+
+      <section class="results" aria-labelledby="h-medidas">
+        <h2 id="h-medidas">Lo que se puede medir</h2>
+        <div class="table-wrap">
+        <table>
+          <caption>PageSpeed Insights sobre la web publicada, 14 de diciembre de 2026</caption>
+          <thead><tr><th scope="col">Medida</th><th scope="col">Móvil</th><th scope="col">Escritorio</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Rendimiento</th><td>100</td><td>100</td></tr>
+            <tr><th scope="row">Accesibilidad</th><td>100</td><td>100</td></tr>
+            <tr><th scope="row">Buenas prácticas</th><td>100</td><td>100</td></tr>
+            <tr><th scope="row">SEO</th><td>100</td><td>100</td></tr>
+            <tr><th scope="row">Contenido principal visible</th><td>0,9 s</td><td>0,2 s</td></tr>
+            <tr><th scope="row">Tiempo de bloqueo</th><td>0 ms</td><td>0 ms</td></tr>
+          </tbody>
+        </table>
+        </div>
+        <p>Son medidas de laboratorio, con un móvil y una red simulados. Las pruebas automáticas de accesibilidad (axe, WCAG 2.1 A y AA) no encuentran errores, aunque solo detectan una parte de los problemas posibles.</p>
+        <p>En un PC con tarjeta gráfica RTX 4070 recorre la página a 60 fotogramas por segundo. Me falta medirlo en un móvil de gama media.</p>
+      </section>
+
+      <section class="brief" aria-labelledby="h-como">
+        <h2 id="h-como">Cómo trabajé</h2>
+        <div>
+          <p>Definí el encargo, decidí la dirección y probé la web en dispositivos reales. El diseño base y el código salieron de un trabajo conjunto con Claude, un asistente de IA. Cada cambio pasa pruebas automáticas en un navegador real antes de publicarse.</p>
+          <p>Los colores, las tipografías, los acabados, las medidas y los precios de la marca están en un solo archivo, para poder adaptar la demo a otro producto.</p>
+          <p class="stack">Three.js, GSAP, Lenis, WebXR, TypeScript y Vite. Pruebas con Playwright, axe y Lighthouse.</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="end">
+      <p class="end-title">Míralo en tu salón: ábrelo en el móvil y toca «Ver en tu espacio».</p>
+      <p class="links"><a class="btn" href="../#configura">Configurar el aparador</a></p>
+      <p class="note">Lindero y Ritmo son una marca y un producto ficticios. No se realizan pedidos.</p>
+    </footer>
+  </body>
+</html>

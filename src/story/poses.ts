@@ -46,7 +46,7 @@ export const POSES: Record<string, SceneState> = {
   ritmo: { ...base, px: 1.35, py: 0.78, pz: 1.55, tx: 0.2, ty: 0.4, tz: 0.15, shift: -0.25, fov: 30 },
   materia: { ...base, px: -1.9, py: 1.05, pz: 2.7, tx: 0, ty: 0.38, shift: -0.45 },
   modular: { ...base, px: 0.4, py: 1.0, pz: 5.0, ty: 0.38, shift: -0.6, modules: 2, finish: 2 },
-  oficio: { ...base, px: -2.3, py: 1.65, pz: 3.1, ty: 0.5, shift: -0.5, modules: 3, explode: 1, finish: 2 },
+  oficio: { ...base, px: -2.3, py: 1.65, pz: 3.1, ty: 0.5, shift: -0.8, modules: 3, explode: 1, finish: 2 },
   // En móvil el mueble sube a la mitad superior: abajo está la hoja del configurador
   configura: {
     ...base,
@@ -78,4 +78,26 @@ export function lerpState(a: SceneState, b: SceneState, t: number): SceneState {
   const out = { ...a };
   for (const k of Object.keys(a) as (keyof SceneState)[]) out[k] = a[k] + (b[k] - a[k]) * t;
   return out;
+}
+
+/**
+ * Encuadre del configurador en pantallas anchas: aleja y desplaza la cámara para que el mueble elegido
+ * quepa entero en el hueco libre a la derecha del panel (con 4 módulos, la pose fija lo tapaba).
+ * `textRight` es la fracción del ancho de pantalla que ocupa el panel (0–1).
+ */
+export function fitBesidePanel(s: SceneState, width: number, aspect: number, textRight: number): SceneState {
+  const free = Math.max(0.2, (1 - textRight) * 0.9);
+  const tan = Math.tan((s.fov * Math.PI) / 360);
+  const depth = 0.23; // el frente del mueble está más cerca de la cámara que su centro
+  const dist = s.pz - s.tz;
+  const needed = (width * 1.08) / (free * 2 * tan * aspect) + depth;
+  const far = Math.max(1, needed / dist);
+  const center = textRight; // centro del hueco en coordenadas −1…1: (textRight + 1) / 2 · 2 − 1
+  return {
+    ...s,
+    px: s.tx + (s.px - s.tx) * far,
+    py: s.ty + (s.py - s.ty) * far,
+    pz: s.tz + dist * far,
+    shift: -center * (dist * far - depth) * tan * aspect,
+  };
 }

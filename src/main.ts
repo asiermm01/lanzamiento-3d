@@ -11,7 +11,7 @@ import { arLabel, setupConfigurator } from "./config/ui";
 import { primeWebXRSupport } from "./config/webxr";
 import { isSoftwareRenderer, probeSoftwareGpu, Stage, webglAvailable } from "./scene/stage";
 import { buildKeyframes, type Keyframe, snappedStateAt, stateAt } from "./story/keyframes";
-import { FINISH_ORDER, POSES, type SceneState, SECTION_ORDER } from "./story/poses";
+import { FINISH_ORDER, fitBesidePanel, POSES, type SceneState, SECTION_ORDER } from "./story/poses";
 import { applyThemeToDocument, type BaseId, brand, type FinishId } from "./theme/brand";
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
@@ -96,7 +96,11 @@ function boot() {
 
   // --- Fotogramas clave a partir de las secciones
   let frames: Keyframe[] = [];
+  /** Fracción del ancho que ocupa el panel del configurador en pantallas anchas. */
+  let panelRight = 0.4;
+  const panel = document.querySelector<HTMLElement>("#configura .copy");
   const measure = () => {
+    if (panel) panelRight = panel.getBoundingClientRect().right / window.innerWidth;
     const boxes = SECTION_ORDER.map((id) => {
       const el = document.getElementById(id) as HTMLElement;
       const r = el.getBoundingClientRect();
@@ -154,11 +158,13 @@ function boot() {
     const { state: target, section } = reduced ? snappedStateAt(frames, y) : stateAt(frames, y);
     currentSection = section;
     const inConfig = section === "configura";
-    const goal: SceneState = { ...target };
+    let goal: SceneState = { ...target };
     if (inConfig) {
       goal.modules = ui.config.modules;
       goal.finish = FINISH_ORDER.indexOf(ui.config.finish);
       goal.explode = 0;
+      const aspect = window.innerWidth / window.innerHeight;
+      if (aspect > 1.05) goal = fitBesidePanel(goal, goal.modules * brand.dimensions.moduleWidth, aspect, panelRight);
     }
     const goalRotation = inConfig ? (ui.angle * Math.PI) / 180 : 0;
     // La base elegida solo se aplica en el configurador: el relato muestra siempre el diseño de
@@ -199,9 +205,9 @@ function boot() {
   }
   if (!reduced) {
     for (const h of document.querySelectorAll<HTMLElement>("section:not(.hero) h2")) {
-      const split = SplitText.create(h, { type: "lines", mask: "lines", aria: "auto" });
+      const split = SplitText.create(h, { type: "lines", mask: "lines", linesClass: "linea", aria: "auto" });
       gsap.from(split.lines, {
-        yPercent: 100,
+        yPercent: 120,
         duration: 0.9,
         stagger: 0.08,
         ease: "power3.out",

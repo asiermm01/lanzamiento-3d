@@ -142,6 +142,30 @@ describe.skipIf(!existsSync("dist/index.html") || !CHROME)("e2e (requiere `npm r
     await page.close();
   });
 
+  it("el caso de estudio carga sin errores, cabe en móvil y no tiene violaciones WCAG A/AA", async () => {
+    for (const viewport of [
+      { width: 1440, height: 900 },
+      { width: 360, height: 740 },
+    ]) {
+      const ctx = await browser.newContext({ viewport });
+      const page = await ctx.newPage();
+      const failed: string[] = [];
+      page.on("response", (r) => r.status() >= 400 && failed.push(r.url()));
+      page.on("pageerror", (e) => failed.push(e.message));
+      await page.goto(`${base}caso/`);
+      await page.evaluate(() => {
+        for (const i of document.images) i.loading = "eager";
+        return Promise.all([...document.images].map((i) => i.decode()));
+      });
+      expect(failed).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport.width);
+      expect(await page.locator("video source").getAttribute("src")).toMatch(/\.mp4$/);
+      const axe = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+      expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`)).toEqual([]);
+      await ctx.close();
+    }
+  });
+
   it("con movimiento reducido no hay scroll suave ni animaciones y sigue siendo accesible", async () => {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
     const page = await ctx.newPage();

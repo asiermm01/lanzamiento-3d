@@ -207,6 +207,11 @@ h1 .title-sub {
 h2 {
   font-size: clamp(2rem, 4.2vw, 3.4rem);
 }
+/* Las máscaras de SplitText recortan cada línea a su interlineado (1,05): sin este margen cortan la «g» y la «j» */
+h2 .linea-mask {
+  padding-bottom: 0.18em;
+  margin-bottom: -0.18em;
+}
 .lead {
   font-size: 1.15rem;
   max-width: 28rem;

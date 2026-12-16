@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_CONFIG, heightCm, parseConfig, priceOf, serializeConfig, widthCm } from "../src/config/state";
 import { createFlutedGeometry, Sideboard } from "../src/model/sideboard";
 import { buildKeyframes, snappedStateAt, stateAt } from "../src/story/keyframes";
-import { POSES, SECTION_ORDER } from "../src/story/poses";
+import { fitBesidePanel, POSES, type SceneState, SECTION_ORDER } from "../src/story/poses";
 import { brand } from "../src/theme/brand";
 
 // Contraste WCAG 2.x
@@ -177,5 +177,35 @@ describe("RA nativa", () => {
     expect(url).toContain("package=com.google.android.googlequicksearchbox");
     expect(decodeURIComponent(url)).toContain("lanzamiento-3d/?m=4#ra-no-disponible");
     expect(url.endsWith(";end;")).toBe(true);
+  });
+});
+
+describe("encuadre del configurador", () => {
+  it("el mueble cabe entero a la derecha del panel con 2, 3 y 4 módulos", () => {
+    for (const [w, h] of [
+      [1280, 720],
+      [1440, 900],
+      [1920, 1080],
+      [1024, 768],
+    ] as const) {
+      const textRight = (Math.min(56, w * 0.04) + 510) / w;
+      for (const m of [2, 3, 4]) {
+        const width = m * brand.dimensions.moduleWidth;
+        const s = fitBesidePanel({ ...(POSES.configura as SceneState) }, width, w / h, textRight);
+        const cam = new THREE.PerspectiveCamera(s.fov, w / h, 0.1, 60);
+        const target = new THREE.Vector3(s.tx + s.shift, s.ty, s.tz);
+        cam.position.set(target.x + s.px - s.tx, s.py, s.pz);
+        cam.lookAt(target);
+        cam.updateMatrixWorld(true);
+        const xs = [-1, 1].flatMap((side) =>
+          [-0.225, 0.225].flatMap((z) =>
+            [0, 0.83].map((y) => new THREE.Vector3((side * width) / 2, y, z).project(cam).x),
+          ),
+        );
+        const label = `${w}×${h}, ${m} módulos`;
+        expect(Math.min(...xs), label).toBeGreaterThan(textRight * 2 - 1);
+        expect(Math.max(...xs), label).toBeLessThan(1);
+      }
+    }
   });
 });

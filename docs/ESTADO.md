@@ -55,3 +55,12 @@ Verificación al cierre: `npm run build` + `npm test` → 22 tests en verde (uni
 - `docs/media/ritmo-demo-escritorio.mp4` (1920×1080, 18,3 s, 2,4 MB) y `docs/media/ritmo-demo-movil.mp4` (1080×1920, 2,2 MB). Enlazados en el README; no se publican en la web (están fuera de `public/`).
 - `scripts/film.mjs`: grabación con el reloj simulado de Playwright. En modo `?poster` la calidad adaptativa queda desactivada (`stage.adaptive = false`) para que el reloj simulado no la baje.
 - Grabados con render por CPU (SwiftShader). [PROBABLE] Con GPU real las sombras son algo más suaves; si quieres la versión definitiva para el caso de estudio, grábalo en tu PC con el mismo script.
+
+## Caso de estudio y correcciones (16 dic 2026, sesión autónoma)
+
+- `caso/`: página del caso de estudio, enlazada desde el pie de la landing. Estática, sin JavaScript. Capturas regenerables con `scripts/caso-capturas.mjs`. Test e2e propio (carga, ancho en móvil y axe).
+- Afirmaciones retiradas por no estar demostradas: «menos de 4 horas» para adaptar la demo, que las dudas «provocan devoluciones» y que estos lanzamientos «venden».
+- Corregido: en el configurador de escritorio, con 4 módulos el panel tapaba parte del mueble. Ahora la cámara se ajusta al ancho elegido (`fitBesidePanel`, con test a 1024, 1280, 1440 y 1920 px).
+- Corregido: la animación de los titulares cortaba la parte baja de la «g».
+- Corregido: README y CREDITS aún citaban model-viewer y unos umbrales de calidad antiguos.
+- Pendiente de Asier: aprobar el texto del caso, sobre todo «Cómo trabajé»; probar Quick Look en un iPhone.

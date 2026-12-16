@@ -13,5 +13,4 @@ Coste total de recursos: **0 €**.
 | Fraunces | SIL Open Font License 1.1 | Titulares |
 | Inter | SIL Open Font License 1.1 | Texto |
 | Fontsource | MIT (paquetes) | Autoalojamiento de fuentes |
-| model-viewer | Apache 2.0 | Realidad aumentada |
 | Póster `public/poster*.jpg` | Propio (render de la propia escena) | Imagen sin WebGL y Open Graph |

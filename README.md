@@ -8,6 +8,8 @@ compartible, exportación a GLB y realidad aumentada en móvil.
 
 > Demo de portfolio. Lindero y Ritmo no existen; no se realizan pedidos.
 
+**Caso de estudio:** `caso/` (se publica en `/lanzamiento-3d/caso/`). Capturas: `node scripts/caso-capturas.mjs`.
+
 ## Vídeo de demostración
 
 - [Escritorio, 1920×1080, 18 s](docs/media/ritmo-demo-escritorio.mp4)
@@ -19,7 +21,7 @@ Recorrido por las secciones y el configurador (4 módulos, nogal, patas, salvia 
 
 - Vite + TypeScript, Three.js 0.183, GSAP 3 (ScrollTrigger, SplitText) y Lenis.
 - Tipografías Fraunces e Inter (OFL) autoalojadas con Fontsource.
-- model-viewer (Apache 2.0) para la RA; se carga solo al pulsar el botón.
+- Realidad aumentada: sesión WebXR propia (Android con ARCore), Quick Look (iPhone) y Scene Viewer como alternativa.
 - Tests: Vitest + Playwright + axe-core. Medición: Lighthouse.
 
 ## Arrancar
@@ -53,7 +55,7 @@ Scripts auxiliares:
   arranca cuando el navegador queda libre y sustituye al póster con un fundido. **Sin aceleración gráfica**
   (render por CPU) el 3D espera a la primera interacción y arranca en calidad baja y sin animación de entrada.
 - **Render bajo demanda**: solo se dibuja cuando algo cambia (ahorra batería).
-- **Calidad adaptativa**: si en 10 fotogramas no se llega a 28 fps, baja resolución y sombras.
+- **Calidad adaptativa**: por debajo de 45 fps pasa a calidad media y por debajo de 30, a baja. En móvil empieza en media.
 - **Contenido real en HTML**: el 3D es decorativo (`aria-hidden`), salvo el configurador, que usa controles nativos.
 - **Movimiento reducido**: sin scroll suave ni animaciones; la cámara salta entre poses.
 - **Sin WebGL**: póster estático y mensajes claros en las acciones 3D.
@@ -71,9 +73,9 @@ Fluidez real en un PC con GPU (RTX 4070, Chrome): 60 fps de media recorriendo to
 
 - Lighthouse móvil: rendimiento 92 · accesibilidad 100 · buenas prácticas 100 · SEO 100.
 - Lighthouse escritorio: 100 · 100 · 100 · 100.
-- Peso total de la carga inicial: ~330 KB. model-viewer y los exportadores (~440 KB) solo si se usan.
+- Peso total de la carga inicial: ~330 KB. Los exportadores solo se cargan si se usan.
 - axe-core WCAG 2.1 A/AA: 0 violaciones en escritorio y en móvil con movimiento reducido.
 
-Pendiente de medir en dispositivos reales: fluidez en un móvil medio y la RA en Android e iOS.
+RA probada en un Oppo Reno4 Z (Android). Pendiente: fps medidos en un móvil medio y RA en un iPhone real.
 
 Adaptar la demo a otra marca: ver [THEME.md](THEME.md). Créditos y licencias: [CREDITS.md](CREDITS.md).
