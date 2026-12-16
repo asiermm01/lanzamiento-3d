@@ -9,9 +9,17 @@ import { download, exportGlb, exportUsdz, openAR } from "./config/ar";
 import { DEFAULT_CONFIG, heightCm, widthCm } from "./config/state";
 import { arLabel, setupConfigurator } from "./config/ui";
 import { primeWebXRSupport } from "./config/webxr";
-import { isSoftwareRenderer, probeSoftwareGpu, Stage, webglAvailable } from "./scene/stage";
+import { isSoftwareRenderer, PORTRAIT_ASPECT, probeSoftwareGpu, Stage, webglAvailable } from "./scene/stage";
 import { buildKeyframes, type Keyframe, snappedStateAt, stateAt } from "./story/keyframes";
-import { FINISH_ORDER, fitBesidePanel, POSES, type SceneState, SECTION_ORDER } from "./story/poses";
+import {
+  BESIDE_TEXT,
+  clearOfText,
+  FINISH_ORDER,
+  fitBesidePanel,
+  POSES,
+  type SceneState,
+  SECTION_ORDER,
+} from "./story/poses";
 import { applyThemeToDocument, type BaseId, brand, type FinishId } from "./theme/brand";
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
@@ -22,6 +30,11 @@ const canvas = document.getElementById("escena") as HTMLCanvasElement;
 const poster = document.querySelector<HTMLImageElement>(".poster");
 const loader = document.getElementById("cargador") as HTMLElement;
 const ui = setupConfigurator(document.getElementById("configurador") as HTMLFormElement);
+
+// «Desliza para descubrirlo» sobra en cuanto se desliza
+const onScroll = () => document.documentElement.toggleAttribute("data-avanza", window.scrollY > 40);
+window.addEventListener("scroll", onScroll, { passive: true });
+onScroll();
 
 function showFallback(reason: string) {
   canvas.hidden = true;
@@ -106,7 +119,12 @@ function boot() {
       const r = el.getBoundingClientRect();
       return { id, top: r.top + window.scrollY, height: r.height };
     });
-    frames = buildKeyframes(boxes, window.innerHeight);
+    const aspect = window.innerWidth / window.innerHeight;
+    frames = buildKeyframes(boxes, window.innerHeight).map((f) =>
+      aspect > PORTRAIT_ASPECT && BESIDE_TEXT.has(f.section)
+        ? { ...f, state: clearOfText(f.state, aspect, panelRight) }
+        : f,
+    );
   };
   measure();
   // Igual que el lienzo: en táctil se ignoran los cambios solo de alto (barra del navegador)
@@ -126,11 +144,11 @@ function boot() {
 
   const apply = (s: SceneState) => {
     const aspect = window.innerWidth / window.innerHeight;
-    const shift = aspect > 1.05 ? s.shift : 0;
+    const shift = aspect > PORTRAIT_ASPECT ? s.shift : 0;
     // En vertical se desplaza el encuadre hacia abajo: el mueble queda en la mitad superior
-    const lift = aspect < 0.8 ? s.mlift : 0;
+    const lift = aspect <= PORTRAIT_ASPECT ? s.mlift : 0;
     // En vertical la cámara se aleja un 20 % para que quepa el mueble entero
-    const far = aspect < 0.8 ? s.mfar : 1;
+    const far = aspect <= PORTRAIT_ASPECT ? s.mfar : 1;
     stage.target.set(s.tx + shift, s.ty + lift, s.tz);
     stage.camera.position.set(
       stage.target.x + (s.px - s.tx) * far,
@@ -164,7 +182,8 @@ function boot() {
       goal.finish = FINISH_ORDER.indexOf(ui.config.finish);
       goal.explode = 0;
       const aspect = window.innerWidth / window.innerHeight;
-      if (aspect > 1.05) goal = fitBesidePanel(goal, goal.modules * brand.dimensions.moduleWidth, aspect, panelRight);
+      if (aspect > PORTRAIT_ASPECT)
+        goal = fitBesidePanel(goal, goal.modules * brand.dimensions.moduleWidth, aspect, panelRight);
     }
     const goalRotation = inConfig ? (ui.angle * Math.PI) / 180 : 0;
     // La base elegida solo se aplica en el configurador: el relato muestra siempre el diseño de
@@ -217,6 +236,16 @@ function boot() {
   }
 
   // --- Acciones del configurador
+  /** Salta al final de la transición: si se exporta justo tras elegir, el modelo saldría a medio cambiar. */
+  const settle = () => {
+    Object.assign(shown, {
+      modules: ui.config.modules,
+      finish: FINISH_ORDER.indexOf(ui.config.finish),
+      explode: 0,
+    });
+    sb.setBase(ui.config.base);
+    apply(shown);
+  };
   primeWebXRSupport();
   let arNative = true;
   ui.bindActions({
@@ -224,6 +253,7 @@ function boot() {
       ui.setStatus("");
       // Mueble sin el giro del configurador: en RA se gira deslizando
       const model = () => {
+        settle();
         const r = stage.pivot.rotation.y;
         stage.pivot.rotation.y = 0;
         stage.pivot.updateMatrixWorld(true);
@@ -254,9 +284,14 @@ function boot() {
     },
     download: async () => {
       ui.setStatus("Generando el modelo 3D…");
-      const blob = await exportGlb(sb.exportSnapshot());
-      download(blob, `${brand.product.toLowerCase()}-${ui.config.modules}-modulos-${ui.config.finish}.glb`);
-      ui.setStatus(`Modelo descargado (${Math.round(blob.size / 1024)} KB, formato GLB).`);
+      try {
+        settle();
+        const blob = await exportGlb(sb.exportSnapshot());
+        download(blob, `${brand.product.toLowerCase()}-${ui.config.modules}-modulos-${ui.config.finish}.glb`);
+        ui.setStatus(`Modelo descargado (${Math.round(blob.size / 1024)} KB, formato GLB).`);
+      } catch {
+        ui.setStatus("No se pudo generar el modelo. Comprueba tu conexión y vuelve a pulsar «Descargar modelo 3D».");
+      }
     },
   });
 

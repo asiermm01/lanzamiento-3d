@@ -73,6 +73,50 @@ describe.skipIf(!existsSync("dist/index.html") || !CHROME)("e2e (requiere `npm r
     await page.close();
   });
 
+  it("en cualquier pantalla se ven a la vez todas las opciones, el precio y los botones", async () => {
+    for (const viewport of [
+      { width: 360, height: 740 },
+      { width: 390, height: 844 },
+      { width: 820, height: 1180 },
+      { width: 1440, height: 900 },
+    ]) {
+      const page = await browser.newPage({ viewport });
+      await page.goto(base);
+      await page.evaluate(() => document.getElementById("configura")?.scrollIntoView({ block: "end" }));
+      const hidden = await page.evaluate(() => {
+        const inside = (el: Element) => {
+          const r = el.getBoundingClientRect();
+          return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight;
+        };
+        return [...document.querySelectorAll("#configurador .options label, #precio, #configurador .btn")]
+          .filter((el) => !inside(el))
+          .map((el) => el.textContent);
+      });
+      expect(hidden, `${viewport.width}×${viewport.height}`).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport.width);
+      await page.close();
+    }
+  });
+
+  it("descargar justo después de elegir exporta la configuración elegida, no la transición", async () => {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
+    await page.goto(`${base}#configura`);
+    await wake(page);
+    await page.waitForTimeout(1500);
+    await page.evaluate(() => document.querySelector<HTMLInputElement>('input[name="modules"][value="4"]')?.click());
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      page.evaluate(() => document.getElementById("descargar")?.click()),
+    ]);
+    const buf = readFileSync((await download.path()) as string);
+    const gltf = JSON.parse(buf.subarray(20, 20 + buf.readUInt32LE(12)).toString());
+    const xs = gltf.accessors
+      .filter((a: { type: string; min?: number[] }) => a.type === "VEC3" && a.min)
+      .flatMap((a: { min: number[]; max: number[] }) => [a.min[0], a.max[0]]);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(2.41, 1);
+    await page.close();
+  });
+
   it("abre una configuración compartida desde la URL", async () => {
     const page = await browser.newPage();
     await page.goto(`${base}?m=2&f=salvia&b=patas`);

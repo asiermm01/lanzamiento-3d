@@ -64,3 +64,15 @@ Verificación al cierre: `npm run build` + `npm test` → 22 tests en verde (uni
 - Corregido: la animación de los titulares cortaba la parte baja de la «g».
 - Corregido: README y CREDITS aún citaban model-viewer y unos umbrales de calidad antiguos.
 - Pendiente de Asier: aprobar el texto del caso, sobre todo «Cómo trabajé»; probar Quick Look en un iPhone.
+
+## Repaso de diseño y lógica (16 dic 2026, sesión autónoma)
+
+- Texto y mueble ya no se pisan en ninguna sección: `clearOfText` desplaza o aleja la cámara lo justo (test de 1024 a 2560 px). En la portada, el título se ajusta al hueco libre.
+- Tabletas en vertical y ventanas casi cuadradas usan la composición de móvil (`PORTRAIT_ASPECT`). Antes el texto tapaba el mueble, también en el configurador.
+- Configurador: opciones en columnas iguales. Se ven todas en móvil, sin deslizar, y en 1440×900 el precio y los botones caben en pantalla (el panel baja de 1041 a 790 px).
+- Móvil: enlace «Configura» en la cabecera; el aviso de demo se va con la portada y deja de tapar el precio.
+- «Reserva tu Ritmo» pasa a «Configura el tuyo»: no hay reservas y el enlace lleva al configurador.
+- Descargar o abrir la RA justo después de elegir exportaba el mueble a medio cambiar. Corregido, con test. Si la exportación falla, se avisa.
+- Metadatos para compartir completos (tamaño de imagen, URL canónica, tarjeta grande).
+- Capturas del caso y vídeos regenerados con el diseño nuevo.
+- Tests: 32 en verde (4 nuevos).

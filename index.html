@@ -8,6 +8,14 @@
     <meta property="og:title" content="Ritmo · Aparador modular de madera maciza" />
     <meta property="og:description" content="Configura el aparador Ritmo en 3D y míralo en tu salón con realidad aumentada." />
     <meta property="og:image" content="https://asiermm01.github.io/lanzamiento-3d/poster.jpg" />
+    <meta property="og:image:width" content="1600" />
+    <meta property="og:image:height" content="900" />
+    <meta property="og:image:alt" content="Aparador Ritmo de tres módulos en roble natural" />
+    <meta property="og:url" content="https://asiermm01.github.io/lanzamiento-3d/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="es_ES" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="canonical" href="https://asiermm01.github.io/lanzamiento-3d/" />
     <meta name="theme-color" content="#f3efe8" />
     <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml" />
   </head>
@@ -26,7 +34,7 @@
     <div class="stage" aria-hidden="true">
       <canvas id="escena"></canvas>
       <picture class="poster-wrap">
-        <source media="(max-aspect-ratio: 4/5)" srcset="/poster-movil.jpg" />
+        <source media="(max-aspect-ratio: 21/20)" srcset="/poster-movil.jpg" />
         <img class="poster" src="/poster.jpg" alt="" width="1600" height="900" fetchpriority="high" />
       </picture>
       <div class="loader" id="cargador" hidden><span class="loader-bar"></span></div>
@@ -92,9 +100,9 @@
             <fieldset>
               <legend>Tamaño</legend>
               <div class="options">
-                <label><input type="radio" name="modules" value="2" /> <span>2 módulos · 120 cm</span></label>
-                <label><input type="radio" name="modules" value="3" /> <span>3 módulos · 180 cm</span></label>
-                <label><input type="radio" name="modules" value="4" /> <span>4 módulos · 240 cm</span></label>
+                <label><input type="radio" name="modules" value="2" /> <span class="talla">2 módulos <span class="visually-hidden">· </span><small>120 cm</small></span></label>
+                <label><input type="radio" name="modules" value="3" /> <span class="talla">3 módulos <span class="visually-hidden">· </span><small>180 cm</small></span></label>
+                <label><input type="radio" name="modules" value="4" /> <span class="talla">4 módulos <span class="visually-hidden">· </span><small>240 cm</small></span></label>
               </div>
             </fieldset>
             <fieldset>
@@ -107,7 +115,7 @@
             </fieldset>
             <fieldset>
               <legend>Base</legend>
-              <div class="options">
+              <div class="options dos">
                 <label><input type="radio" name="base" value="zocalo" /> <span>Zócalo de madera</span></label>
                 <label><input type="radio" name="base" value="patas" /> <span>Patas de acero negro</span></label>
               </div>
@@ -144,7 +152,7 @@
               <tr><th scope="row">Plazo</th><td>6 a 8 semanas, hecho a pedido</td></tr>
             </tbody>
           </table>
-          <p class="cta-row"><a class="btn" href="#configura">Reserva tu Ritmo</a></p>
+          <p class="cta-row"><a class="btn" href="#configura">Configura el tuyo</a></p>
           <p class="fine">Demo de portfolio: Lindero y Ritmo son una marca y un producto ficticios. No se realizan pedidos.</p>
         </div>
       </section>
