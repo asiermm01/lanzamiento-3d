@@ -1,4 +1,6 @@
-# Adaptar la demo a otra marca (objetivo: menos de 4 horas)
+# Adaptar la demo a otra marca
+
+Objetivo: menos de 4 horas. Es una estimación sin comprobar: los tiempos de cada paso se medirán con la primera adaptación real.
 
 1. **Marca** (15 min) · `src/theme/brand.ts`: `name`, `product`, `productType`, `colors`, `fonts`.
    Comprueba contrastes con `npm test` (el test de paleta falla si no se cumple WCAG AA).

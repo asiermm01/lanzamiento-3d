@@ -13,6 +13,9 @@ export interface Pose {
 /** Proporción con la que se genera public/poster-movil.jpg (scripts/poster.mjs). */
 export const POSTER_MOBILE_ASPECT = 430 / 932;
 
+/** Hasta esta proporción el texto va debajo del mueble (misma cifra en styles.css y en el póster de index.html). */
+export const PORTRAIT_ASPECT = 1.05;
+
 /** Escena, cámara, luces y bucle de render bajo demanda con calidad adaptativa. */
 export class Stage {
   readonly renderer: THREE.WebGLRenderer;
@@ -112,7 +115,7 @@ export class Stage {
     // móvil a 430×932 con zoom 0,5): así el póster recortado con object-fit: cover coincide con el 3D
     // en cualquier móvil y el relevo póster → 3D no tiene saltos.
     const aspect = w / h;
-    this.camera.zoom = aspect < 0.8 ? (aspect * 0.5) / POSTER_MOBILE_ASPECT : 1;
+    this.camera.zoom = aspect <= PORTRAIT_ASPECT ? (aspect * 0.5) / POSTER_MOBILE_ASPECT : 1;
     this.camera.updateProjectionMatrix();
     this.dirty = true;
   }

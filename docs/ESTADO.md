@@ -55,3 +55,24 @@ Verificación al cierre: `npm run build` + `npm test` → 22 tests en verde (uni
 - `docs/media/ritmo-demo-escritorio.mp4` (1920×1080, 18,3 s, 2,4 MB) y `docs/media/ritmo-demo-movil.mp4` (1080×1920, 2,2 MB). Enlazados en el README; no se publican en la web (están fuera de `public/`).
 - `scripts/film.mjs`: grabación con el reloj simulado de Playwright. En modo `?poster` la calidad adaptativa queda desactivada (`stage.adaptive = false`) para que el reloj simulado no la baje.
 - Grabados con render por CPU (SwiftShader). [PROBABLE] Con GPU real las sombras son algo más suaves; si quieres la versión definitiva para el caso de estudio, grábalo en tu PC con el mismo script.
+
+## Caso de estudio y correcciones (16 dic 2026, sesión autónoma)
+
+- `caso/`: página del caso de estudio, enlazada desde el pie de la landing. Estática, sin JavaScript. Capturas regenerables con `scripts/caso-capturas.mjs`. Test e2e propio (carga, ancho en móvil y axe).
+- Afirmaciones retiradas por no estar demostradas: «menos de 4 horas» para adaptar la demo, que las dudas «provocan devoluciones» y que estos lanzamientos «venden».
+- Corregido: en el configurador de escritorio, con 4 módulos el panel tapaba parte del mueble. Ahora la cámara se ajusta al ancho elegido (`fitBesidePanel`, con test a 1024, 1280, 1440 y 1920 px).
+- Corregido: la animación de los titulares cortaba la parte baja de la «g».
+- Corregido: README y CREDITS aún citaban model-viewer y unos umbrales de calidad antiguos.
+- Pendiente de Asier: aprobar el texto del caso, sobre todo «Cómo trabajé»; probar Quick Look en un iPhone.
+
+## Repaso de diseño y lógica (16 dic 2026, sesión autónoma)
+
+- Texto y mueble ya no se pisan en ninguna sección: `clearOfText` desplaza o aleja la cámara lo justo (test de 1024 a 2560 px). En la portada, el título se ajusta al hueco libre.
+- Tabletas en vertical y ventanas casi cuadradas usan la composición de móvil (`PORTRAIT_ASPECT`). Antes el texto tapaba el mueble, también en el configurador.
+- Configurador: opciones en columnas iguales. Se ven todas en móvil, sin deslizar, y en 1440×900 el precio y los botones caben en pantalla (el panel baja de 1041 a 790 px).
+- Móvil: enlace «Configura» en la cabecera; el aviso de demo se va con la portada y deja de tapar el precio.
+- «Reserva tu Ritmo» pasa a «Configura el tuyo»: no hay reservas y el enlace lleva al configurador.
+- Descargar o abrir la RA justo después de elegir exportaba el mueble a medio cambiar. Corregido, con test. Si la exportación falla, se avisa.
+- Metadatos para compartir completos (tamaño de imagen, URL canónica, tarjeta grande).
+- Capturas del caso y vídeos regenerados con el diseño nuevo.
+- Tests: 32 en verde (4 nuevos).

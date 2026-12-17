@@ -207,6 +207,11 @@ h1 .title-sub {
 h2 {
   font-size: clamp(2rem, 4.2vw, 3.4rem);
 }
+/* Las máscaras de SplitText recortan cada línea a su interlineado (1,05): sin este margen cortan la «g» y la «j» */
+h2 .linea-mask {
+  padding-bottom: 0.18em;
+  margin-bottom: -0.18em;
+}
 .lead {
   font-size: 1.15rem;
   max-width: 28rem;
@@ -229,6 +234,11 @@ h2 {
   color: var(--muted);
   letter-spacing: 0.1em;
   text-transform: uppercase;
+  transition: opacity 0.3s;
+}
+/* Cumplida su función, desaparece: si no, cruza por encima del mueble */
+html[data-avanza] .scroll-hint {
+  opacity: 0;
 }
 
 .btn {
@@ -284,33 +294,66 @@ h2 {
   font-weight: 600;
   margin-bottom: 0.4rem;
 }
+/* Opciones en columnas iguales: se ven todas a la vez, sin filas que se deslicen ni saltos de línea sueltos */
 .options {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
   gap: 0.5rem;
 }
+.options.dos {
+  grid-template-columns: repeat(2, 1fr);
+}
 .options label {
-  display: inline-flex;
+  position: relative;
+  display: flex;
   align-items: center;
-  gap: 0.45rem;
-  min-height: 2.75rem;
-  padding: 0.4rem 0.85rem;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 3.25rem;
+  padding: 0.4rem 0.6rem;
   border: 1.5px solid color-mix(in srgb, var(--ink) 30%, transparent);
-  border-radius: 999px;
+  border-radius: 10px;
   cursor: pointer;
   font-size: 0.92rem;
+  line-height: 1.2;
+  text-align: center;
 }
+.options label:hover {
+  border-color: var(--ink);
+}
+/* El control nativo sigue ahí (teclado y lectores de pantalla), pero la opción entera hace de botón */
 .options input {
-  accent-color: var(--accent);
-  width: 1.05rem;
-  height: 1.05rem;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   margin: 0;
+  opacity: 0;
+  cursor: pointer;
 }
 .options label:has(input:checked) {
   border-color: var(--ink);
-  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  box-shadow: inset 0 0 0 1px var(--ink);
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  font-weight: 600;
+}
+.options label:has(input:focus-visible) {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.talla small {
+  display: block;
+  font-size: 0.85em;
+  font-weight: 400;
+  color: var(--muted);
+}
+@media (forced-colors: active) {
+  .options label:has(input:checked) {
+    outline: 3px solid Highlight;
+  }
 }
 .swatch {
+  flex: none;
   width: 1.1rem;
   height: 1.1rem;
   border-radius: 50%;
@@ -319,8 +362,10 @@ h2 {
 }
 .angle {
   display: grid;
-  gap: 0.35rem;
-  margin-bottom: 1rem;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
 }
 .angle label {
   font-weight: 600;
@@ -341,7 +386,7 @@ h2 {
   color: var(--muted);
 }
 .summary .desc {
-  margin: 0.25rem 0 1rem;
+  margin: 0 0 0.9rem;
   color: var(--muted);
 }
 .actions {
@@ -383,13 +428,52 @@ h2 {
   background: var(--paper);
 }
 
-/* Móvil: el texto va abajo, el mueble arriba */
-@media (max-width: 760px) {
+/* Configurador en escritorio: el precio y los botones tienen que verse mientras se eligen las opciones */
+.configurator {
+  padding-block: 5rem 1.5rem;
+}
+.configurator h2 {
+  font-size: clamp(1.9rem, 2.8vw, 2.5rem);
+  margin-bottom: 0.9rem;
+}
+.configurator .actions .btn {
+  min-height: 2.75rem;
+  padding: 0.5rem 1.1rem;
+}
+.configurator #ver-ra {
+  flex: 1 0 100%;
+}
+.configurator .actions .secondary {
+  flex: 1;
+}
+.configurator .status {
+  margin: 0.5rem 0 0;
+}
+
+/* Portada en escritorio: el mueble empieza en 50vw − 16,5vh (pose «revelacion»). El título y el texto se
+   ajustan a ese hueco para no pisarlo. */
+@media (min-width: 761px) and (min-aspect-ratio: 21 / 20) {
+  .hero {
+    --hueco: calc(50vw - 17vh - var(--gutter) - 1rem);
+  }
+  .hero .copy {
+    max-width: max(var(--hueco), 16rem);
+    padding-right: 0;
+  }
+  .hero .title-product {
+    font-size: clamp(4.5rem, calc(var(--hueco) / 2.85), 11rem);
+  }
+}
+
+/* Móvil, tableta en vertical y ventanas casi cuadradas: el texto va abajo y el mueble arriba.
+   La proporción es la misma que PORTRAIT_ASPECT en src/scene/stage.ts y el <source> del póster. */
+@media (max-width: 760px), (max-aspect-ratio: 21 / 20) {
   header.site {
     background: var(--paper);
     box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 10%, transparent);
+    padding-block: 0.45rem;
   }
-  header.site nav {
+  .scroll-hint {
     display: none;
   }
   .panel {
@@ -443,18 +527,13 @@ h2 {
     overflow: hidden;
     clip-path: inset(50%);
   }
-  /* Opciones en una fila con desplazamiento horizontal (no compite con el scroll vertical) */
   .configurator .options {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
+    gap: 0.4rem;
   }
   .configurator .options label {
-    flex: none;
-    min-height: 2.5rem;
-    padding: 0.3rem 0.75rem;
-    font-size: 0.88rem;
-    white-space: nowrap;
+    min-height: 2.75rem;
+    padding: 0.25rem 0.4rem;
+    font-size: 0.85rem;
   }
   .configurator .angle {
     grid-template-columns: auto 1fr;
@@ -501,9 +580,22 @@ h2 {
     bottom: auto;
     height: 100lvh;
   }
+  /* Se va con la portada: fijo tapaba el texto y el precio. El aviso se repite junto al precio y en la ficha */
   .demo-banner {
-    top: 3.6rem;
+    position: absolute;
+    top: 4rem;
     bottom: auto;
+  }
+}
+
+/* Sin sitio para todo el menú, queda el enlace que importa */
+@media (max-width: 480px) {
+  header.site nav a:not([href="#configura"]) {
+    display: none;
+  }
+  header.site nav a {
+    padding: 0.6rem 0.25rem;
+    font-weight: 600;
   }
 }
 
