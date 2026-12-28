@@ -7,6 +7,8 @@ const MIN = {
   movil: { performance: 85, accessibility: 95, "best-practices": 95, seo: 90 },
   escritorio: { performance: 90, accessibility: 95, "best-practices": 95, seo: 90 },
 };
+// En los servidores de GitHub el rendimiento móvil varía unos 7 puntos con el mismo código: se usa la mediana de tres
+const RUNS = 3;
 const chrome = process.env.CHROME_PATH ?? "/usr/bin/google-chrome";
 const server = spawn("node_modules/.bin/vite", ["preview", "--port", String(PORT), "--strictPort"], {
   stdio: "ignore",
@@ -19,21 +21,28 @@ try {
     ["escritorio", ["--preset=desktop"]],
   ]) {
     const out = `lh-${name}.json`;
-    execFileSync(
-      "node_modules/.bin/lighthouse",
-      [
-        `http://localhost:${PORT}/`,
-        "--quiet",
-        ...extra,
-        "--only-categories=performance,accessibility,best-practices,seo",
-        "--chrome-flags=--headless=new --no-sandbox --use-angle=swiftshader --enable-unsafe-swiftshader",
-        "--output=json",
-        `--output-path=${out}`,
-      ],
-      { env: { ...process.env, CHROME_PATH: chrome }, stdio: "inherit" },
-    );
-    const cats = JSON.parse(readFileSync(out, "utf8")).categories;
-    const scores = Object.fromEntries(Object.entries(cats).map(([k, v]) => [k, Math.round(v.score * 100)]));
+    const runs = [];
+    for (let i = 0; i < RUNS; i++) {
+      execFileSync(
+        "node_modules/.bin/lighthouse",
+        [
+          `http://localhost:${PORT}/`,
+          "--quiet",
+          ...extra,
+          "--only-categories=performance,accessibility,best-practices,seo",
+          "--chrome-flags=--headless=new --no-sandbox --use-angle=swiftshader --enable-unsafe-swiftshader",
+          "--output=json",
+          `--output-path=${out}`,
+        ],
+        { env: { ...process.env, CHROME_PATH: chrome }, stdio: "inherit" },
+      );
+      runs.push(JSON.parse(readFileSync(out, "utf8")).categories);
+    }
+    const scores = {};
+    for (const k of Object.keys(MIN[name])) {
+      const sorted = runs.map((c) => Math.round(c[k].score * 100)).sort((a, b) => a - b);
+      scores[k] = sorted[RUNS >> 1];
+    }
     console.log(name, scores);
     for (const [k, min] of Object.entries(MIN[name])) {
       if ((scores[k] ?? 0) < min) {

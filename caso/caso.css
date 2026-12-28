@@ -1,0 +1,271 @@
+@import "@fontsource-variable/fraunces";
+@import "@fontsource-variable/inter";
+
+/* El caso usa el verde salvia del tercer acabado: se distingue de la landing sin salir de la marca. */
+:root {
+  --pine: #2f3b31;
+  --pine-soft: #d5ddd0;
+  --mist: #e8ece5;
+  --ink: #1d1a16;
+  --muted: #4b534a;
+  --walnut: #5e3d27;
+  --honey: #e3b982;
+  --gutter: clamp(1.25rem, 5vw, 5rem);
+  --display: "Fraunces Variable", Georgia, serif;
+  color: var(--ink);
+  background: var(--mist);
+  font-family: "Inter Variable", system-ui, sans-serif;
+  font-size: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
+  line-height: 1.6;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  overflow-x: clip;
+}
+img,
+video {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+p {
+  margin: 0 0 1em;
+  max-width: 38em;
+  text-wrap: pretty;
+}
+h1,
+h2 {
+  font-family: var(--display);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  margin: 0;
+}
+h1 {
+  font-size: clamp(2.5rem, 5.4vw, 5rem);
+  line-height: 1.02;
+}
+h2 {
+  font-size: clamp(1.75rem, 3vw, 2.75rem);
+  line-height: 1.12;
+}
+a {
+  color: inherit;
+  text-underline-offset: 0.25em;
+}
+:focus-visible {
+  outline: 3px solid var(--walnut);
+  outline-offset: 4px;
+}
+.top :focus-visible,
+.story :focus-visible,
+.end :focus-visible {
+  outline-color: var(--honey);
+}
+.skip {
+  position: absolute;
+  left: -999px;
+  top: 0.75rem;
+  z-index: 5;
+  background: var(--mist);
+  color: var(--ink);
+  padding: 0.6rem 1rem;
+}
+.skip:focus {
+  left: 0.75rem;
+}
+.note {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+/* Portada: el acanalado entra por la derecha a sangre */
+.top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  min-height: min(92svh, 54rem);
+  background: var(--pine);
+  color: #fff;
+}
+.top-text {
+  align-self: end;
+  padding: clamp(3rem, 8vh, 6rem) clamp(1.5rem, 4vw, 4rem) clamp(2.5rem, 7vh, 5rem) var(--gutter);
+}
+.top-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 70% 40%;
+}
+.kind {
+  color: var(--pine-soft);
+}
+.lead {
+  margin-top: 1.5rem;
+  font-size: 1.15em;
+  color: var(--pine-soft);
+}
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.75rem;
+  margin: 2rem 0 0;
+}
+.links a:not(.btn) {
+  padding: 0.6rem 0;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 3rem;
+  padding: 0.6rem 1.5rem;
+  border-radius: 999px;
+  background: var(--honey);
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+.btn:hover {
+  background: #f0cd9d;
+}
+
+main > section {
+  padding: clamp(3.5rem, 9vw, 8rem) var(--gutter) 0;
+}
+.brief {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  gap: 1.5rem clamp(2rem, 6vw, 6rem);
+}
+.wide video {
+  width: 100%;
+  margin: 1.75rem 0 1rem;
+  background: var(--pine);
+}
+
+.decision {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  gap: 2rem clamp(2rem, 6vw, 6rem);
+  align-items: center;
+}
+.decision h2 {
+  margin-bottom: 1.25rem;
+}
+main > .decision:not(.flip) {
+  padding-right: 0;
+}
+.decision.flip {
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+}
+.decision.flip .text {
+  max-width: 34rem;
+}
+.phone {
+  width: min(100%, 19rem);
+  justify-self: center;
+  border-radius: 1.75rem;
+  border: 0.5rem solid var(--ink);
+}
+
+main > .story {
+  margin-top: clamp(3.5rem, 9vw, 8rem);
+  padding-block: clamp(3rem, 8vw, 6.5rem);
+  background: var(--walnut);
+  color: #fff;
+}
+.story h2 {
+  max-width: 17em;
+  font-size: clamp(2rem, 4.2vw, 3.75rem);
+}
+.story-cols {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem clamp(1.5rem, 4vw, 3.5rem);
+  margin-top: 2.5rem;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  margin: 1.75rem 0 2rem;
+}
+table {
+  width: 100%;
+  max-width: 52rem;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+caption {
+  text-align: left;
+  color: var(--muted);
+  padding-bottom: 0.75rem;
+}
+th,
+td {
+  padding: 0.7rem 1rem 0.7rem 0;
+  text-align: right;
+  border-bottom: 1px solid #b9c3b4;
+}
+th:first-child {
+  text-align: left;
+  font-weight: 400;
+}
+thead th {
+  font-weight: 600;
+}
+tbody td {
+  font-family: var(--display);
+  font-size: 1.35em;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.stack {
+  color: var(--muted);
+}
+
+.end {
+  margin-top: clamp(3.5rem, 9vw, 8rem);
+  padding: clamp(3rem, 8vw, 6rem) var(--gutter);
+  background: var(--pine);
+  color: #fff;
+}
+.end-title {
+  font-family: var(--display);
+  font-size: clamp(1.75rem, 3.4vw, 3rem);
+  line-height: 1.15;
+  max-width: 20em;
+}
+.end .note {
+  margin-top: 3rem;
+  color: var(--pine-soft);
+}
+
+@media (max-width: 800px) {
+  .top,
+  .brief,
+  .decision,
+  .decision.flip,
+  .story-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .top {
+    min-height: 0;
+  }
+  .top-img {
+    grid-row: 1;
+    height: 38svh;
+  }
+  main > .decision:not(.flip) {
+    padding-right: var(--gutter);
+  }
+  th,
+  td {
+    padding-right: 0.5rem;
+  }
+}

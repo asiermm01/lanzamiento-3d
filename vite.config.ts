@@ -7,6 +7,7 @@ export default defineConfig({
     target: "es2022",
     chunkSizeWarningLimit: 900,
     rollupOptions: {
+      input: { index: "index.html", caso: "caso/index.html" },
       output: {
         manualChunks(id) {
           if (id.includes("node_modules/three/build")) return "three";

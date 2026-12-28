@@ -21,6 +21,7 @@ const TOP_T = 0.025; // grosor de la tapa
 const DOOR_T = 0.02; // grosor de puerta
 const FLUTE_D = 0.0035; // profundidad del acanalado
 const MAX_MODULES = 4;
+const TYPICAL_LENGTH = 1.8; // tapa y zócalo se estiran con los módulos: la veta se calcula para tres
 
 /**
  * Superficie acanalada con normales analíticas (sin facetas). Cada estría es media onda |sin|.
@@ -62,6 +63,25 @@ export function createFlutedGeometry(w: number, h: number, flutes: number, segPe
   return g;
 }
 
+/**
+ * Gira la veta para que corra a lo largo del mueble (eje x). La textura mide lo mismo a lo ancho que
+ * medio metro de tablero; con las UV de serie la veta de tapa y zócalo salía cruzada y estirada.
+ */
+function grainAlongX<T extends THREE.BufferGeometry>(g: T, length: number, scale: THREE.Vector3): T {
+  const pos = g.getAttribute("position");
+  const nor = g.getAttribute("normal");
+  const uv = g.getAttribute("uv");
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i) * scale.x;
+    const y = pos.getY(i) * scale.y;
+    const z = pos.getZ(i) * scale.z;
+    const top = Math.abs(nor.getY(i)) > 0.6;
+    const side = Math.abs(nor.getX(i)) > 0.6;
+    uv.setXY(i, (top ? z : y) / 0.5 + 0.31, (side ? z : x * length) / 1.2 + 0.17);
+  }
+  return g;
+}
+
 interface ModuleParts {
   group: THREE.Group;
   door: THREE.Group;
@@ -90,9 +110,15 @@ export class Sideboard {
     for (let i = 0; i < MAX_MODULES; i++) this.modules.push(this.buildModule(W, D, H));
     for (const m of this.modules) this.group.add(m.group);
 
-    this.top = new THREE.Mesh(new RoundedBoxGeometry(1, TOP_T, D + 0.012, 2, 0.005), mats.wood);
+    this.top = new THREE.Mesh(
+      grainAlongX(new RoundedBoxGeometry(1, TOP_T, D + 0.012, 2, 0.005), TYPICAL_LENGTH, new THREE.Vector3(1, 1, 1)),
+      mats.wood,
+    );
     this.top.name = "tapa";
-    this.plinth = new THREE.Mesh(new THREE.BoxGeometry(1, 1, D - 0.07), mats.wood);
+    this.plinth = new THREE.Mesh(
+      grainAlongX(new THREE.BoxGeometry(1, 1, D - 0.07), TYPICAL_LENGTH, new THREE.Vector3(1, dims.plinthHeight, 1)),
+      mats.wood,
+    );
     this.plinth.name = "zocalo";
     const legGeo = new THREE.CylinderGeometry(0.011, 0.009, 1, 16);
     for (let i = 0; i < 4; i++) {
@@ -152,6 +178,10 @@ export class Sideboard {
       if ((o as THREE.Mesh).isMesh) yield o as THREE.Mesh;
       stack.push(...o.children);
     }
+  }
+
+  get base(): BaseId {
+    return this.baseType;
   }
 
   get baseHeight() {

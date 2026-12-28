@@ -1,9 +1,18 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
+import { aimAtFloor, FloorFinder } from "../src/ar/suelo";
 import { DEFAULT_CONFIG, heightCm, parseConfig, priceOf, serializeConfig, widthCm } from "../src/config/state";
 import { createFlutedGeometry, Sideboard } from "../src/model/sideboard";
 import { buildKeyframes, snappedStateAt, stateAt } from "../src/story/keyframes";
-import { POSES, SECTION_ORDER } from "../src/story/poses";
+import {
+  BESIDE_TEXT,
+  clearOfText,
+  fitBesidePanel,
+  INNER,
+  POSES,
+  type SceneState,
+  SECTION_ORDER,
+} from "../src/story/poses";
 import { brand } from "../src/theme/brand";
 
 // Contraste WCAG 2.x
@@ -177,5 +186,112 @@ describe("RA nativa", () => {
     expect(url).toContain("package=com.google.android.googlequicksearchbox");
     expect(decodeURIComponent(url)).toContain("lanzamiento-3d/?m=4#ra-no-disponible");
     expect(url.endsWith(";end;")).toBe(true);
+  });
+});
+
+describe("encuadre del configurador", () => {
+  it("el mueble cabe entero a la derecha del panel con 2, 3 y 4 módulos", () => {
+    for (const [w, h] of [
+      [1280, 720],
+      [1440, 900],
+      [1920, 1080],
+      [1024, 768],
+    ] as const) {
+      const textRight = (Math.min(56, w * 0.04) + 510) / w;
+      for (const m of [2, 3, 4]) {
+        const width = m * brand.dimensions.moduleWidth;
+        const s = fitBesidePanel({ ...(POSES.configura as SceneState) }, width, w / h, textRight);
+        const cam = new THREE.PerspectiveCamera(s.fov, w / h, 0.1, 60);
+        const target = new THREE.Vector3(s.tx + s.shift, s.ty, s.tz);
+        cam.position.set(target.x + s.px - s.tx, s.py, s.pz);
+        cam.lookAt(target);
+        cam.updateMatrixWorld(true);
+        const xs = [-1, 1].flatMap((side) =>
+          [-0.225, 0.225].flatMap((z) =>
+            [0, 0.83].map((y) => new THREE.Vector3((side * width) / 2, y, z).project(cam).x),
+          ),
+        );
+        const label = `${w}×${h}, ${m} módulos`;
+        expect(Math.min(...xs), label).toBeGreaterThan(textRight * 2 - 1);
+        expect(Math.max(...xs), label).toBeLessThan(1);
+      }
+    }
+  });
+});
+
+describe("el mueble no queda detrás del texto", () => {
+  const project = (s: SceneState, aspect: number) => {
+    const cam = new THREE.PerspectiveCamera(s.fov, aspect, 0.1, 60);
+    const target = new THREE.Vector3(s.tx + s.shift, s.ty, s.tz);
+    cam.position.set(target.x + s.px - s.tx, s.py, s.pz);
+    cam.lookAt(target);
+    cam.updateMatrixWorld(true);
+    const half = (s.modules * brand.dimensions.moduleWidth) / 2;
+    return [-half, half].flatMap((x) =>
+      [-0.225, 0.225 + 0.3 * s.explode].flatMap((z) =>
+        [0, 0.75 + 0.24 * s.explode].map((y) => new THREE.Vector3(x, y, z).project(cam).x),
+      ),
+    );
+  };
+  it("en todas las secciones con texto al lado y tamaños de pantalla habituales", () => {
+    for (const [w, h] of [
+      [1024, 768],
+      [1280, 720],
+      [1440, 900],
+      [1920, 1080],
+      [2560, 1080],
+    ] as const) {
+      const textRight = (Math.min(56, w * 0.04) + 510) / w;
+      for (const id of BESIDE_TEXT)
+        for (const pose of [POSES[id] as SceneState, { ...(POSES[id] as SceneState), ...INNER[id] }]) {
+          const xs = project(clearOfText(pose, w / h, textRight), w / h);
+          expect(Math.min(...xs), `${id} ${w}×${h}`).toBeGreaterThan(textRight * 2 - 1);
+          expect(Math.max(...xs), `${id} ${w}×${h}`).toBeLessThan(1);
+        }
+    }
+  });
+  it("si la pose ya cabe, no la toca", () => {
+    const pose = POSES.oficio as SceneState;
+    expect(clearOfText(pose, 16 / 9, 0.1)).toBe(pose);
+  });
+});
+
+describe("RA: búsqueda del suelo", () => {
+  const CAM = 1.4;
+  it("un plano horizontal fija el suelo en pocas lecturas; paredes y mesas no", () => {
+    const f = new FloorFinder();
+    for (let i = 0; i < 20; i++) f.addPlane(0.4, 0.05, CAM); // pared
+    for (let i = 0; i < 20; i++) f.addPlane(1.1, 1, CAM); // demasiado cerca del móvil
+    expect(f.level).toBeNull();
+    for (let i = 0; i < 3; i++) f.addPlane(0, 1, CAM);
+    expect(f.level).toBeCloseTo(0);
+    expect(f.firm).toBe(true);
+    for (let i = 0; i < 10; i++) f.addPlane(0.72, 1, CAM); // mesa de paso
+    expect(f.level).toBeCloseTo(0);
+  });
+
+  it("si primero ve una mesa, baja al suelo en cuanto aparece", () => {
+    const f = new FloorFinder();
+    for (let i = 0; i < 5; i++) f.addPlane(0.72, 1, CAM);
+    for (let i = 0; i < 3; i++) f.addPlane(0, 1, CAM);
+    expect(f.level).toBeCloseTo(0);
+  });
+
+  it("sin planos, los puntos que coinciden dan un nivel provisional que luego corrige el plano", () => {
+    const f = new FloorFinder();
+    for (let i = 0; i < 13; i++) f.addPoint(0.3 + i * 0.05, CAM); // ruido disperso
+    expect(f.level).toBeNull();
+    for (let i = 0; i < 20; i++) f.addPoint(0.05 + (i % 5) * 0.01, CAM);
+    expect(f.level).toBeCloseTo(0.07, 1);
+    expect(f.firm).toBe(false);
+    for (let i = 0; i < 3; i++) f.addPlane(0, 1, CAM);
+    expect(f.level).toBeCloseTo(0);
+  });
+
+  it("el anillo sigue a la cámara sobre el suelo y se oculta si se apunta alto o lejos", () => {
+    const o = { x: 1, y: 1.4, z: 0 };
+    expect(aimAtFloor(o, { x: 0, y: -0.7, z: -0.7 }, 0)?.z).toBeCloseTo(-1.4);
+    expect(aimAtFloor(o, { x: 0, y: 0.2, z: -1 }, 0)).toBeNull();
+    expect(aimAtFloor(o, { x: 0, y: -0.1, z: -1 }, 0)).toBeNull();
   });
 });

@@ -73,6 +73,50 @@ describe.skipIf(!existsSync("dist/index.html") || !CHROME)("e2e (requiere `npm r
     await page.close();
   });
 
+  it("en cualquier pantalla se ven a la vez todas las opciones, el precio y los botones", async () => {
+    for (const viewport of [
+      { width: 360, height: 740 },
+      { width: 390, height: 844 },
+      { width: 820, height: 1180 },
+      { width: 1440, height: 900 },
+    ]) {
+      const page = await browser.newPage({ viewport });
+      await page.goto(base);
+      await page.evaluate(() => document.getElementById("configura")?.scrollIntoView({ block: "end" }));
+      const hidden = await page.evaluate(() => {
+        const inside = (el: Element) => {
+          const r = el.getBoundingClientRect();
+          return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight;
+        };
+        return [...document.querySelectorAll("#configurador .options label, #precio, #configurador .btn")]
+          .filter((el) => !inside(el))
+          .map((el) => el.textContent);
+      });
+      expect(hidden, `${viewport.width}×${viewport.height}`).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport.width);
+      await page.close();
+    }
+  });
+
+  it("descargar justo después de elegir exporta la configuración elegida, no la transición", async () => {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
+    await page.goto(`${base}#configura`);
+    await wake(page);
+    await page.waitForTimeout(1500);
+    await page.evaluate(() => document.querySelector<HTMLInputElement>('input[name="modules"][value="4"]')?.click());
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      page.evaluate(() => document.getElementById("descargar")?.click()),
+    ]);
+    const buf = readFileSync((await download.path()) as string);
+    const gltf = JSON.parse(buf.subarray(20, 20 + buf.readUInt32LE(12)).toString());
+    const xs = gltf.accessors
+      .filter((a: { type: string; min?: number[] }) => a.type === "VEC3" && a.min)
+      .flatMap((a: { min: number[]; max: number[] }) => [a.min[0], a.max[0]]);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(2.41, 1);
+    await page.close();
+  });
+
   it("abre una configuración compartida desde la URL", async () => {
     const page = await browser.newPage();
     await page.goto(`${base}?m=2&f=salvia&b=patas`);
@@ -126,6 +170,81 @@ describe.skipIf(!existsSync("dist/index.html") || !CHROME)("e2e (requiere `npm r
     await ctx.close();
   });
 
+  it("RA emulada: busca el suelo con puntos o planos, coloca, recoloca y sale limpiamente", async () => {
+    const ctx = await browser.newContext({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true });
+    const page = await ctx.newPage();
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.addInitScript(readFileSync("node_modules/iwer/build/iwer.min.js", "utf8"));
+    await page.addInitScript(() => {
+      const w = window as any;
+      const device = new w.IWER.XRDevice(w.IWER.metaQuest3);
+      device.installRuntime({ polyfillLayers: false, forceInstall: true });
+      device.stereoEnabled = false;
+      w.dev = device;
+      w.sim = { plane: false, point: false };
+      // El emulador no trae habitación: se simula un suelo a 1,5 m por debajo del móvil
+      w.XRSession.prototype.requestHitTestSource = async (o: any) => ({ type: o.entityTypes[0], cancel() {} });
+      w.XRFrame.prototype.getHitTestResults = (s: any) =>
+        w.sim[s.type] ? [{ getPose: () => ({ transform: new w.XRRigidTransform({ x: 0, y: -1.5, z: -2 }) }) }] : [];
+    });
+    await page.goto(`${base}?poster#configura`);
+    await page.waitForFunction(() => (window as any).__ritmo, null, { timeout: 30_000 });
+    const tilt = (a: number) =>
+      page.evaluate((r) => (window as any).dev.quaternion.set(Math.sin(r / 2), 0, 0, Math.cos(r / 2)), a);
+    await page.evaluate(() => {
+      (window as any).dev.position.set(0, 1.5, 1);
+      document.getElementById("configura")?.scrollIntoView();
+    });
+    await tilt(-0.5);
+    await page.locator("#ver-ra").tap();
+    const hint = (text: RegExp) =>
+      expect.poll(() => page.locator(".ra-hint").textContent(), { timeout: 30_000 }).toMatch(text);
+    await hint(/Apunta al suelo/);
+    await page.evaluate(() => ((window as any).sim.point = true));
+    await hint(/Toca la pantalla/);
+    // Sin lecturas nuevas el anillo se mantiene; si se apunta alto, se explica
+    await page.evaluate(() => ((window as any).sim.point = false));
+    await page.waitForTimeout(500);
+    await hint(/Toca la pantalla/);
+    await tilt(0);
+    await hint(/Baja un poco/);
+    await tilt(-0.5);
+    await hint(/Toca la pantalla/);
+    const trigger = (v: number) =>
+      page.evaluate((n) => (window as any).dev.controllers.right.updateButtonValue("trigger", n), v);
+    await trigger(1);
+    await page.waitForTimeout(300);
+    await trigger(0);
+    await hint(/Desliza para girarlo/);
+    await page.locator('[data-ra="recolocar"]').dispatchEvent("click");
+    await hint(/Toca la pantalla/);
+    await page.locator('[data-ra="salir"]').dispatchEvent("click");
+    await expect.poll(() => page.locator(".ra-overlay, .ra-canvas").count()).toBe(0);
+    expect(errors).toEqual([]);
+    await ctx.close();
+  }, 90_000);
+
+  it("cambiar solo la base se dibuja aunque no se mueva nada más", async () => {
+    const page = await browser.newPage({ viewport: { width: 412, height: 860 } });
+    await page.goto(`${base}?poster`);
+    await page.waitForFunction(() => (window as any).__ritmo, null, { timeout: 30_000 });
+    await page.evaluate(() => document.getElementById("configura")?.scrollIntoView());
+    await page.waitForTimeout(6000); // la cámara llega con amortiguación
+    const clip = { x: 0, y: 60, width: 412, height: 340 };
+    const before = await page.screenshot({ clip });
+    expect((await page.screenshot({ clip })).equals(before)).toBe(true);
+    await page.evaluate(() => {
+      document.querySelector<HTMLInputElement>('input[name="base"][value="patas"]')?.click();
+      // El repintado que pide el clic puede gastarse antes de que cambie la base (depende de qué bucle corra
+      // primero): se descarta a propósito para que el cambio tenga que dibujarse por sí mismo
+      (window as any).__ritmo.stage.dirty = false;
+    });
+    await page.waitForTimeout(1500);
+    expect((await page.screenshot({ clip })).equals(before)).toBe(false);
+    await page.close();
+  });
+
   it("bajar la calidad en marcha (sin sombras) no rompe el render", async () => {
     const page = await browser.newPage({ viewport: { width: 360, height: 720 } });
     const glErrors: string[] = [];
@@ -140,6 +259,30 @@ describe.skipIf(!existsSync("dist/index.html") || !CHROME)("e2e (requiere `npm r
     await page.waitForTimeout(1000);
     expect(glErrors).toEqual([]);
     await page.close();
+  });
+
+  it("el caso de estudio carga sin errores, cabe en móvil y no tiene violaciones WCAG A/AA", async () => {
+    for (const viewport of [
+      { width: 1440, height: 900 },
+      { width: 360, height: 740 },
+    ]) {
+      const ctx = await browser.newContext({ viewport });
+      const page = await ctx.newPage();
+      const failed: string[] = [];
+      page.on("response", (r) => r.status() >= 400 && failed.push(r.url()));
+      page.on("pageerror", (e) => failed.push(e.message));
+      await page.goto(`${base}caso/`);
+      await page.evaluate(() => {
+        for (const i of document.images) i.loading = "eager";
+        return Promise.all([...document.images].map((i) => i.decode()));
+      });
+      expect(failed).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport.width);
+      expect(await page.locator("video source").getAttribute("src")).toMatch(/\.mp4$/);
+      const axe = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+      expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`)).toEqual([]);
+      await ctx.close();
+    }
   });
 
   it("con movimiento reducido no hay scroll suave ni animaciones y sigue siendo accesible", async () => {
