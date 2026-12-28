@@ -50,8 +50,6 @@ export class ArScene {
   readonly scene = new THREE.Scene();
   /** Posición en la habitación (la fija el ancla). */
   readonly holder = new THREE.Group();
-  /** Ajuste fino de altura de todo el conjunto. */
-  readonly lift = new THREE.Group();
   /** Giro del mueble. */
   readonly turn = new THREE.Group();
   readonly height: number;
@@ -115,8 +113,7 @@ export class ArScene {
     this.holder.matrixAutoUpdate = false;
     this.holder.visible = false;
     // La luz cuelga del soporte y no del giro: al girar el mueble, la sombra sigue viniendo del mismo lado
-    this.lift.add(this.turn, ground, this.key, this.key.target);
-    this.holder.add(this.lift);
+    this.holder.add(this.turn, ground, this.key, this.key.target);
     this.scene.add(this.holder, this.probe);
     this.aim(new THREE.Vector3(0.45, 1, 0.55));
   }

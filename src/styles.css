@@ -658,6 +658,19 @@ html[data-avanza] .scroll-hint {
 .ra-bar .btn.secondary {
   background: rgb(243 239 232 / 92%);
 }
+.ra-datos {
+  position: absolute;
+  left: 1rem;
+  top: 5.5rem;
+  margin: 0;
+  padding: 0.6rem 0.8rem;
+  background: rgb(29 26 22 / 72%);
+  color: #fff;
+  font:
+    0.8rem / 1.5 ui-monospace,
+    monospace;
+  pointer-events: none;
+}
 .ra-canvas {
   position: fixed;
   inset: 0;

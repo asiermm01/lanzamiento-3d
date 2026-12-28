@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { aimAtFloor, FloorFinder } from "../src/ar/suelo";
+import { aimAtFloor, FloorFinder, pointsFromDepth } from "../src/ar/suelo";
 import { DEFAULT_CONFIG, heightCm, parseConfig, priceOf, serializeConfig, widthCm } from "../src/config/state";
 import { createFlutedGeometry, Sideboard } from "../src/model/sideboard";
 import { buildKeyframes, snappedStateAt, stateAt } from "../src/story/keyframes";
@@ -257,41 +257,79 @@ describe("el mueble no queda detrás del texto", () => {
 });
 
 describe("RA: búsqueda del suelo", () => {
-  const CAM = 1.4;
-  it("un plano horizontal fija el suelo en pocas lecturas; paredes y mesas no", () => {
-    const f = new FloorFinder();
-    for (let i = 0; i < 20; i++) f.addPlane(0.4, 0.05, CAM); // pared
-    for (let i = 0; i < 20; i++) f.addPlane(1.1, 1, CAM); // demasiado cerca del móvil
+  type Sees = (t: number) => { source: "plano" | "profundidad" | "puntos"; y: number; up?: number }[];
+  /** Simula una sesión con el móvil a 1,45 m del suelo (y = −1,45), moviéndose a los lados. */
+  function session(sees: Sees, ms: number, f = new FloorFinder(), from = 0, sway = 0.3) {
+    for (let t = from; t < from + ms; t += 33) {
+      const cam = { x: Math.sin(t / 600) * sway, y: 0, z: 0 };
+      for (const [k, s] of sees(t).entries())
+        f.observe(s.source, { x: Math.sin(t / 90 + k), y: s.y, z: -1.5 + Math.cos(t / 70 + k) }, t, s.up ?? 1);
+      // Como DOMPointReadOnly: coordenadas en getters del prototipo, que no se copian con `...`
+      f.update(Object.create(null, { x: { get: () => cam.x }, y: { get: () => cam.y }, z: { get: () => cam.z } }), t);
+    }
+    return f;
+  }
+  const FLOOR = { source: "plano", y: -1.45 } as const;
+  const TABLE = { source: "plano", y: -0.72 } as const;
+
+  it("un plano estable fija el suelo; una lectura suelta o una pared, no", () => {
+    expect(session(() => [FLOOR], 200).level).toBeNull();
+    expect(session(() => [{ ...FLOOR, up: 0.1 }], 5000).level).toBeNull();
+    const f = session(() => [FLOOR], 1500);
+    expect(f.level).toBeCloseTo(-1.45);
+    expect(f.source).toBe("plano");
+    expect(f.moved).toBeGreaterThan(0.2);
+  });
+
+  it("no coloca nada sobre una mesa mientras busca, y si acaba aceptándola baja al ver el suelo", () => {
+    const f = session(() => [TABLE], 3000);
     expect(f.level).toBeNull();
-    for (let i = 0; i < 3; i++) f.addPlane(0, 1, CAM);
-    expect(f.level).toBeCloseTo(0);
-    expect(f.firm).toBe(true);
-    for (let i = 0; i < 10; i++) f.addPlane(0.72, 1, CAM); // mesa de paso
-    expect(f.level).toBeCloseTo(0);
+    session(() => [TABLE], 1500, f, 3000);
+    expect(f.level).toBeCloseTo(-0.72);
+    session(() => [TABLE, FLOOR], 1500, f, 4500);
+    expect(f.level).toBeCloseTo(-1.45);
+    session(() => [TABLE], 6000, f, 6000); // el suelo deja de verse un rato
+    expect(f.level).toBeGreaterThan(-1.5);
   });
 
-  it("si primero ve una mesa, baja al suelo en cuanto aparece", () => {
-    const f = new FloorFinder();
-    for (let i = 0; i < 5; i++) f.addPlane(0.72, 1, CAM);
-    for (let i = 0; i < 3; i++) f.addPlane(0, 1, CAM);
-    expect(f.level).toBeCloseTo(0);
+  it("con mucho visto por debajo, un asiento a 45 cm no pasa por suelo", () => {
+    const seat = { source: "plano", y: -1.0 } as const;
+    expect(session(() => [seat, { source: "puntos", y: -1.4 }, { source: "puntos", y: -1.5 }], 1800).level).toBeNull();
   });
 
-  it("sin planos, los puntos que coinciden dan un nivel provisional que luego corrige el plano", () => {
-    const f = new FloorFinder();
-    for (let i = 0; i < 13; i++) f.addPoint(0.3 + i * 0.05, CAM); // ruido disperso
-    expect(f.level).toBeNull();
-    for (let i = 0; i < 20; i++) f.addPoint(0.05 + (i % 5) * 0.01, CAM);
-    expect(f.level).toBeCloseTo(0.07, 1);
-    expect(f.firm).toBe(false);
-    for (let i = 0; i < 3; i++) f.addPlane(0, 1, CAM);
-    expect(f.level).toBeCloseTo(0);
+  it("los puntos sueltos dispersos no bastan; la profundidad sirve en suelos lisos", () => {
+    expect(session((t) => [{ source: "puntos", y: -0.5 - ((t * 7) % 100) / 60 }], 8000).level).toBeNull();
+    const f = session((t) => [{ source: "profundidad", y: -1.45 + Math.sin(t) * 0.02 }], 2500);
+    expect(f.level).toBeCloseTo(-1.45, 1);
+    expect(f.source).toBe("profundidad");
   });
 
-  it("el anillo sigue a la cámara sobre el suelo y se oculta si se apunta alto o lejos", () => {
-    const o = { x: 1, y: 1.4, z: 0 };
-    expect(aimAtFloor(o, { x: 0, y: -0.7, z: -0.7 }, 0)?.z).toBeCloseTo(-1.4);
-    expect(aimAtFloor(o, { x: 0, y: 0.2, z: -1 }, 0)).toBeNull();
-    expect(aimAtFloor(o, { x: 0, y: -0.1, z: -1 }, 0)).toBeNull();
+  it("sin mover el móvil no se fía de la profundidad: aún no puede medir distancias", () => {
+    expect(session(() => [{ source: "profundidad", y: -1.45 }], 5000, new FloorFinder(), 0, 0.02).level).toBeNull();
+  });
+
+  it("el punto señalado se conserva al corregir la altura: el mueble se aleja, no solo baja", () => {
+    const eye = { x: 0, y: 0, z: 0 };
+    const dir = { x: 0, y: -0.7, z: -0.7 };
+    expect(aimAtFloor(eye, dir, -0.72)?.z).toBeCloseTo(-0.72);
+    expect(aimAtFloor(eye, dir, -1.45)?.z).toBeCloseTo(-1.45);
+    expect(aimAtFloor(eye, { x: 0, y: 0.2, z: -1 }, -1.45)).toBeNull();
+    expect(aimAtFloor(eye, { x: 0, y: -0.2, z: -1 }, -1.45)).toBeNull(); // más de 4 m
+  });
+
+  it("el mapa de profundidad se convierte bien en puntos de la habitación", async () => {
+    const THREE = await import("three");
+    const cam = new THREE.PerspectiveCamera(60, 0.5, 0.1, 20);
+    cam.position.set(0.4, 1.45, 0.2);
+    cam.rotation.set(-0.8, 0.5, 0, "YXZ");
+    cam.updateMatrixWorld();
+    const depth = (x: number, y: number) => {
+      const p = new THREE.Vector3(2 * x - 1, 1 - 2 * y, 0.5).unproject(cam).sub(cam.position);
+      const hit = p.multiplyScalar(-1.45 / p.y).add(cam.position); // corte con el suelo real, y = 0
+      return -hit.applyMatrix4(cam.matrixWorldInverse).z;
+    };
+    const seen = pointsFromDepth(depth, cam.projectionMatrix.elements, cam.matrixWorld.elements);
+    expect(seen.length).toBeGreaterThan(20);
+    for (const p of seen) expect(p.y).toBeCloseTo(0, 5);
   });
 });

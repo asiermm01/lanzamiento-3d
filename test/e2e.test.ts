@@ -170,7 +170,7 @@ describe.skipIf(!existsSync("dist/index.html") || !CHROME)("e2e (requiere `npm r
     await ctx.close();
   });
 
-  it("RA emulada: busca el suelo con puntos o planos, coloca, recoloca y sale limpiamente", async () => {
+  it("RA emulada: mide el suelo, no lo confunde con una mesa, corrige el mueble y sale limpiamente", async () => {
     const ctx = await browser.newContext({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true });
     const page = await ctx.newPage();
     const errors: string[] = [];
@@ -182,48 +182,60 @@ describe.skipIf(!existsSync("dist/index.html") || !CHROME)("e2e (requiere `npm r
       device.installRuntime({ polyfillLayers: false, forceInstall: true });
       device.stereoEnabled = false;
       w.dev = device;
-      w.sim = { plane: false, point: false };
-      // El emulador no trae habitación: se simula un suelo a 1,5 m por debajo del móvil
+      w.sim = { plane: null, moving: true };
+      // Una persona a 1,5 m de altura que se balancea a los lados
+      setInterval(() => {
+        if (w.sim.moving) device.position.set(Math.sin(performance.now() / 500) * 0.25, 1.5, 1);
+      }, 16);
+      // El emulador no trae habitación: se simulan planos a la altura que diga la prueba (0 = altura inicial del móvil)
       w.XRSession.prototype.requestHitTestSource = async (o: any) => ({ type: o.entityTypes[0], cancel() {} });
-      w.XRFrame.prototype.getHitTestResults = (s: any) =>
-        w.sim[s.type] ? [{ getPose: () => ({ transform: new w.XRRigidTransform({ x: 0, y: -1.5, z: -2 }) }) }] : [];
+      w.XRFrame.prototype.getHitTestResults = (s: any) => {
+        const y = w.sim[s.type];
+        if (y == null) return [];
+        const p = { x: Math.random() - 0.5, y, z: -2 + Math.random() };
+        return [{ getPose: () => ({ transform: new w.XRRigidTransform(p) }) }];
+      };
     });
-    await page.goto(`${base}?poster#configura`);
+    await page.goto(`${base}?poster&ra-datos#configura`);
     await page.waitForFunction(() => (window as any).__ritmo, null, { timeout: 30_000 });
     const tilt = (a: number) =>
       page.evaluate((r) => (window as any).dev.quaternion.set(Math.sin(r / 2), 0, 0, Math.cos(r / 2)), a);
-    await page.evaluate(() => {
-      (window as any).dev.position.set(0, 1.5, 1);
-      document.getElementById("configura")?.scrollIntoView();
-    });
-    await tilt(-0.5);
+    const plane = (y: number | null) => page.evaluate((v) => ((window as any).sim.plane = v), y);
+    await page.evaluate(() => document.getElementById("configura")?.scrollIntoView());
+    await tilt(-0.8);
     await page.locator("#ver-ra").tap();
     const hint = (text: RegExp) =>
-      expect.poll(() => page.locator(".ra-hint").textContent(), { timeout: 30_000 }).toMatch(text);
-    await hint(/Apunta al suelo/);
-    await page.evaluate(() => ((window as any).sim.point = true));
-    await hint(/Toca la pantalla/);
-    // Sin lecturas nuevas el anillo se mantiene; si se apunta alto, se explica
-    await page.evaluate(() => ((window as any).sim.point = false));
-    await page.waitForTimeout(500);
-    await hint(/Toca la pantalla/);
-    await tilt(0);
-    await hint(/Baja un poco/);
-    await tilt(-0.5);
+      expect.poll(() => page.locator(".ra-hint").textContent(), { timeout: 40_000 }).toMatch(text);
+    const datos = (text: RegExp) =>
+      expect.poll(() => page.locator(".ra-datos").textContent(), { timeout: 40_000 }).toMatch(text);
+    await hint(/da un paso a cada lado/);
+    // Solo se ve una mesa: termina aceptándola, pero tarda
+    await plane(-0.75);
+    await page.waitForTimeout(1200);
+    await hint(/da un paso a cada lado/);
     await hint(/Toca la pantalla/);
     const trigger = (v: number) =>
       page.evaluate((n) => (window as any).dev.controllers.right.updateButtonValue("trigger", n), v);
-    await trigger(1);
-    await page.waitForTimeout(300);
-    await trigger(0);
+    const tap = async () => {
+      await trigger(1);
+      await page.waitForTimeout(300);
+      await trigger(0);
+    };
+    await tap();
     await hint(/Desliza para girarlo/);
+    // Aparece el suelo de verdad: el mueble tiene que acabar en él
+    await plane(-1.5);
+    await datos(/móvil sobre el suelo: 1,[45]\d m\nmueble − suelo: -?0,0[0-2] m/);
+    // Recolocar mide de nuevo; apuntar alto se explica
     await page.locator('[data-ra="recolocar"]').dispatchEvent("click");
     await hint(/Toca la pantalla/);
+    await tilt(0);
+    await hint(/Apunta más abajo/);
     await page.locator('[data-ra="salir"]').dispatchEvent("click");
     await expect.poll(() => page.locator(".ra-overlay, .ra-canvas").count()).toBe(0);
     expect(errors).toEqual([]);
     await ctx.close();
-  }, 90_000);
+  }, 150_000);
 
   it("cambiar solo la base se dibuja aunque no se mueva nada más", async () => {
     const page = await browser.newPage({ viewport: { width: 412, height: 860 } });

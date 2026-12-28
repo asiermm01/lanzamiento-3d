@@ -97,3 +97,15 @@ Resto:
 - Lighthouse en la integración continua: mediana de tres medidas, porque una sola variaba entre 83 y 92 en móvil. Los mínimos no cambian.
 - La escena de RA se descarga aparte y solo en móviles compatibles.
 - PageSpeed Insights repetido tras publicar (28 dic): 100/100/100/100 en móvil (LCP 0,9 s) y escritorio (0,2 s).
+
+## Realidad aumentada: medir bien el suelo (28 dic 2026, noche)
+
+Prueba de Asier en el Oppo: el mueble salía flotando o enorme. Causa: los cambios de esa tarde aceptaban puntos sueltos, o una mesa vista en un solo fotograma, como suelo; y al corregir solo movían el mueble en vertical si el error era menor de 25 cm.
+
+- `src/ar/suelo.ts` rehecho. Una superficie solo vale si se mantiene, ocupa espacio y se ha mirado desde varios sitios. Cuanto más cerca del móvil está, más se espera por si es una mesa.
+- Fuentes: planos de ARCore, mapa de profundidad (si el móvil lo da) y, en último caso, puntos sueltos con condiciones estrictas.
+- Si la altura se corrige, se recalcula el punto señalado: el mueble baja **y se aleja**, y recupera su tamaño aparente.
+- Se descartan los fotogramas en los que ARCore ha perdido la posición. «Recolocar» mide de nuevo.
+- Simulación de 300 sesiones por caso (ruido supuesto, no medido): con una mesa delante, el error final pasa de 73 cm y el doble de tamaño a 0 cm. Sin planos ni profundidad, un suelo liso puede no detectarse.
+- Diagnóstico en el móvil: `?ra-datos` en la dirección enseña fuente, altura, movimiento y fps.
+- **Pendiente: confirmar en el Oppo.**
