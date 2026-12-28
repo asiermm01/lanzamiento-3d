@@ -94,3 +94,5 @@ Resto:
 - El enlace del pie usa los colores de la marca.
 - Cambiar solo la base (zócalo o patas) podía no dibujarse hasta tocar otra cosa. Corregido, con test.
 - Tests: 38 en verde.
+- Lighthouse en la integración continua: mediana de tres medidas, porque una sola variaba entre 83 y 92 en móvil. Los mínimos no cambian.
+- La escena de RA se descarga aparte y solo en móviles compatibles.

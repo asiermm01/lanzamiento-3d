@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { ArScene, type LightEstimate } from "../ar/escena";
+import type { LightEstimate } from "../ar/escena";
 import { aimAtFloor, FloorFinder } from "../ar/suelo";
 import type { FinishId } from "../theme/brand";
 
@@ -26,6 +26,9 @@ export type XRHooks = {
 type LightSession = XRSession & { requestLightProbe?: () => Promise<object> };
 type LightFrame = XRFrame & { getLightEstimate?: (probe: object) => LightEstimate | null };
 
+/** La escena de RA pesa y solo hace falta en móviles compatibles: se descarga aparte, en cuanto se sabe que lo es. */
+const loadScene = () => import("../ar/escena");
+
 let support: boolean | null = null;
 
 /** Comprueba en segundo plano si hay WebXR con RA (la petición de sesión debe ir luego sin esperas). */
@@ -38,6 +41,7 @@ export function primeWebXRSupport(): void {
   xr.isSessionSupported("immersive-ar")
     .then((ok) => {
       support = ok;
+      if (ok) loadScene().catch(() => {}); // si falla, se reintenta al abrir la RA
     })
     .catch(() => {
       support = false;
@@ -183,6 +187,7 @@ export function startWebXR(
   );
 
   async function run(session: XRSession, cleanup: (() => void)[]) {
+    const { ArScene } = await loadScene();
     const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.xr.enabled = true;
