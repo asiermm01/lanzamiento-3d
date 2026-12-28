@@ -427,6 +427,13 @@ html[data-avanza] .scroll-hint {
   color: var(--muted);
   background: var(--paper);
 }
+.site-footer a {
+  color: var(--ink);
+  text-underline-offset: 0.2em;
+}
+.site-footer a:hover {
+  color: var(--accent);
+}
 
 /* Configurador en escritorio: el precio y los botones tienen que verse mientras se eligen las opciones */
 .configurator {
@@ -580,11 +587,16 @@ html[data-avanza] .scroll-hint {
     bottom: auto;
     height: 100lvh;
   }
+  /* La ficha ocupa toda la pantalla: tapa el mueble en vez de dejar un borrón detrás del texto */
+  .specs {
+    background: var(--paper);
+  }
   /* Se va con la portada: fijo tapaba el texto y el precio. El aviso se repite junto al precio y en la ficha */
   .demo-banner {
     position: absolute;
     top: 4rem;
     bottom: auto;
+    z-index: 5; /* por debajo del menú al desplazarse */
   }
 }
 

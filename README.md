@@ -76,6 +76,6 @@ Fluidez real en un PC con GPU (RTX 4070, Chrome): 60 fps de media recorriendo to
 - Peso total de la carga inicial: ~330 KB. Los exportadores solo se cargan si se usan.
 - axe-core WCAG 2.1 A/AA: 0 violaciones en escritorio y en móvil con movimiento reducido.
 
-RA probada en un Oppo Reno4 Z (Android). Pendiente: fps medidos en un móvil medio y RA en un iPhone real.
+RA probada en un Oppo Reno4 Z (Android) antes de los cambios del 28 de diciembre; la versión actual, en un emulador de WebXR. Pendiente: repetirla en el móvil, medir fps en gama media y probar en un iPhone real.
 
 Adaptar la demo a otra marca: ver [THEME.md](THEME.md). Créditos y licencias: [CREDITS.md](CREDITS.md).

@@ -170,6 +170,81 @@ describe.skipIf(!existsSync("dist/index.html") || !CHROME)("e2e (requiere `npm r
     await ctx.close();
   });
 
+  it("RA emulada: busca el suelo con puntos o planos, coloca, recoloca y sale limpiamente", async () => {
+    const ctx = await browser.newContext({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true });
+    const page = await ctx.newPage();
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.addInitScript(readFileSync("node_modules/iwer/build/iwer.min.js", "utf8"));
+    await page.addInitScript(() => {
+      const w = window as any;
+      const device = new w.IWER.XRDevice(w.IWER.metaQuest3);
+      device.installRuntime({ polyfillLayers: false, forceInstall: true });
+      device.stereoEnabled = false;
+      w.dev = device;
+      w.sim = { plane: false, point: false };
+      // El emulador no trae habitación: se simula un suelo a 1,5 m por debajo del móvil
+      w.XRSession.prototype.requestHitTestSource = async (o: any) => ({ type: o.entityTypes[0], cancel() {} });
+      w.XRFrame.prototype.getHitTestResults = (s: any) =>
+        w.sim[s.type] ? [{ getPose: () => ({ transform: new w.XRRigidTransform({ x: 0, y: -1.5, z: -2 }) }) }] : [];
+    });
+    await page.goto(`${base}?poster#configura`);
+    await page.waitForFunction(() => (window as any).__ritmo, null, { timeout: 30_000 });
+    const tilt = (a: number) =>
+      page.evaluate((r) => (window as any).dev.quaternion.set(Math.sin(r / 2), 0, 0, Math.cos(r / 2)), a);
+    await page.evaluate(() => {
+      (window as any).dev.position.set(0, 1.5, 1);
+      document.getElementById("configura")?.scrollIntoView();
+    });
+    await tilt(-0.5);
+    await page.locator("#ver-ra").tap();
+    const hint = (text: RegExp) =>
+      expect.poll(() => page.locator(".ra-hint").textContent(), { timeout: 30_000 }).toMatch(text);
+    await hint(/Apunta al suelo/);
+    await page.evaluate(() => ((window as any).sim.point = true));
+    await hint(/Toca la pantalla/);
+    // Sin lecturas nuevas el anillo se mantiene; si se apunta alto, se explica
+    await page.evaluate(() => ((window as any).sim.point = false));
+    await page.waitForTimeout(500);
+    await hint(/Toca la pantalla/);
+    await tilt(0);
+    await hint(/Baja un poco/);
+    await tilt(-0.5);
+    await hint(/Toca la pantalla/);
+    const trigger = (v: number) =>
+      page.evaluate((n) => (window as any).dev.controllers.right.updateButtonValue("trigger", n), v);
+    await trigger(1);
+    await page.waitForTimeout(300);
+    await trigger(0);
+    await hint(/Desliza para girarlo/);
+    await page.locator('[data-ra="recolocar"]').dispatchEvent("click");
+    await hint(/Toca la pantalla/);
+    await page.locator('[data-ra="salir"]').dispatchEvent("click");
+    await expect.poll(() => page.locator(".ra-overlay, .ra-canvas").count()).toBe(0);
+    expect(errors).toEqual([]);
+    await ctx.close();
+  }, 90_000);
+
+  it("cambiar solo la base se dibuja aunque no se mueva nada más", async () => {
+    const page = await browser.newPage({ viewport: { width: 412, height: 860 } });
+    await page.goto(`${base}?poster`);
+    await page.waitForFunction(() => (window as any).__ritmo, null, { timeout: 30_000 });
+    await page.evaluate(() => document.getElementById("configura")?.scrollIntoView());
+    await page.waitForTimeout(6000); // la cámara llega con amortiguación
+    const clip = { x: 0, y: 60, width: 412, height: 340 };
+    const before = await page.screenshot({ clip });
+    expect((await page.screenshot({ clip })).equals(before)).toBe(true);
+    await page.evaluate(() => {
+      document.querySelector<HTMLInputElement>('input[name="base"][value="patas"]')?.click();
+      // El repintado que pide el clic puede gastarse antes de que cambie la base (depende de qué bucle corra
+      // primero): se descarta a propósito para que el cambio tenga que dibujarse por sí mismo
+      (window as any).__ritmo.stage.dirty = false;
+    });
+    await page.waitForTimeout(1500);
+    expect((await page.screenshot({ clip })).equals(before)).toBe(false);
+    await page.close();
+  });
+
   it("bajar la calidad en marcha (sin sombras) no rompe el render", async () => {
     const page = await browser.newPage({ viewport: { width: 360, height: 720 } });
     const glErrors: string[] = [];

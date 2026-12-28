@@ -76,3 +76,21 @@ Verificación al cierre: `npm run build` + `npm test` → 22 tests en verde (uni
 - Metadatos para compartir completos (tamaño de imagen, URL canónica, tarjeta grande).
 - Capturas del caso y vídeos regenerados con el diseño nuevo.
 - Tests: 32 en verde (4 nuevos).
+
+## Realidad aumentada, veta y repaso (28 dic 2026)
+
+Realidad aumentada (`src/ar/`):
+- **Suelo:** antes solo servía un plano ya confirmado por ARCore justo en el centro de la pantalla. Ahora cuatro rayos buscan planos y también puntos sueltos (llegan antes), y una vez conocida la altura el suelo se trata como infinito: el anillo no se pierde. Paredes y mesas se descartan. Si el nivel era provisional, se corrige solo al confirmarse el plano.
+- **Ayuda:** los mensajes explican qué hacer si tarda (más luz, suelo con dibujo) o si se apunta demasiado alto.
+- **Aspecto:** luz estimada de la habitación (WebXR Lighting Estimation), sombra proyectada y de contacto, madera a escala real con la veta a lo largo de cada pieza y estrías con fondo oscuro. De lejos las estrías se suavizan para que no centelleen. Resolución de dibujo más alta.
+- La etiqueta de medidas se retira a los 5 s.
+- **Sesión:** salir mientras se prepara ya no deja la capa pegada; si algo falla a mitad, se avisa.
+- Pruebas: `suelo.ts` con tests de unidad y sesión completa emulada con IWER (`test/e2e.test.ts`).
+- **Pendiente: probarlo en el Oppo.** El emulador no reproduce la cámara, ARCore ni la GPU del móvil. No hay oclusión: una persona delante del mueble no lo tapa.
+
+Resto:
+- La veta de tapa y zócalo corría cruzada y estirada. Corregida; pósteres, 36 modelos, capturas y vídeos regenerados.
+- Móvil: la ficha técnica tapa el mueble (antes quedaba un borrón detrás del texto) y el aviso de demo pasa por debajo del menú.
+- El enlace del pie usa los colores de la marca.
+- Cambiar solo la base (zócalo o patas) podía no dibujarse hasta tocar otra cosa. Corregido, con test.
+- Tests: 38 en verde.

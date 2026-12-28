@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
+import { aimAtFloor, FloorFinder } from "../src/ar/suelo";
 import { DEFAULT_CONFIG, heightCm, parseConfig, priceOf, serializeConfig, widthCm } from "../src/config/state";
 import { createFlutedGeometry, Sideboard } from "../src/model/sideboard";
 import { buildKeyframes, snappedStateAt, stateAt } from "../src/story/keyframes";
@@ -252,5 +253,45 @@ describe("el mueble no queda detrás del texto", () => {
   it("si la pose ya cabe, no la toca", () => {
     const pose = POSES.oficio as SceneState;
     expect(clearOfText(pose, 16 / 9, 0.1)).toBe(pose);
+  });
+});
+
+describe("RA: búsqueda del suelo", () => {
+  const CAM = 1.4;
+  it("un plano horizontal fija el suelo en pocas lecturas; paredes y mesas no", () => {
+    const f = new FloorFinder();
+    for (let i = 0; i < 20; i++) f.addPlane(0.4, 0.05, CAM); // pared
+    for (let i = 0; i < 20; i++) f.addPlane(1.1, 1, CAM); // demasiado cerca del móvil
+    expect(f.level).toBeNull();
+    for (let i = 0; i < 3; i++) f.addPlane(0, 1, CAM);
+    expect(f.level).toBeCloseTo(0);
+    expect(f.firm).toBe(true);
+    for (let i = 0; i < 10; i++) f.addPlane(0.72, 1, CAM); // mesa de paso
+    expect(f.level).toBeCloseTo(0);
+  });
+
+  it("si primero ve una mesa, baja al suelo en cuanto aparece", () => {
+    const f = new FloorFinder();
+    for (let i = 0; i < 5; i++) f.addPlane(0.72, 1, CAM);
+    for (let i = 0; i < 3; i++) f.addPlane(0, 1, CAM);
+    expect(f.level).toBeCloseTo(0);
+  });
+
+  it("sin planos, los puntos que coinciden dan un nivel provisional que luego corrige el plano", () => {
+    const f = new FloorFinder();
+    for (let i = 0; i < 13; i++) f.addPoint(0.3 + i * 0.05, CAM); // ruido disperso
+    expect(f.level).toBeNull();
+    for (let i = 0; i < 20; i++) f.addPoint(0.05 + (i % 5) * 0.01, CAM);
+    expect(f.level).toBeCloseTo(0.07, 1);
+    expect(f.firm).toBe(false);
+    for (let i = 0; i < 3; i++) f.addPlane(0, 1, CAM);
+    expect(f.level).toBeCloseTo(0);
+  });
+
+  it("el anillo sigue a la cámara sobre el suelo y se oculta si se apunta alto o lejos", () => {
+    const o = { x: 1, y: 1.4, z: 0 };
+    expect(aimAtFloor(o, { x: 0, y: -0.7, z: -0.7 }, 0)?.z).toBeCloseTo(-1.4);
+    expect(aimAtFloor(o, { x: 0, y: 0.2, z: -1 }, 0)).toBeNull();
+    expect(aimAtFloor(o, { x: 0, y: -0.1, z: -1 }, 0)).toBeNull();
   });
 });

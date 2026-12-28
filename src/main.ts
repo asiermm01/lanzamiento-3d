@@ -188,13 +188,16 @@ function boot() {
     const goalRotation = inConfig ? (ui.angle * Math.PI) / 180 : 0;
     // La base elegida solo se aplica en el configurador: el relato muestra siempre el diseño de
     // referencia (el mismo que el póster), aunque se llegue con un enlace compartido.
-    sb.setBase(inConfig ? ui.config.base : DEFAULT_CONFIG.base);
+    const base = inConfig ? ui.config.base : DEFAULT_CONFIG.base;
+    const baseChanged = base !== sb.base;
+    if (baseChanged) sb.setBase(base);
     if (reduced) {
       Object.assign(shown, goal);
       rotation = goalRotation;
     } else {
       const k = 1 - Math.exp(-(deltaMs / 1000) * 5);
-      let moving = false;
+      // La base cambia de golpe: cuenta como movimiento o, con todo quieto, no se volvería a dibujar
+      let moving = baseChanged;
       for (const key of Object.keys(goal) as (keyof SceneState)[]) {
         const d = goal[key] - shown[key];
         if (Math.abs(d) > 1e-4) moving = true;

@@ -1,4 +1,5 @@
 import type * as THREE from "three";
+import type { FinishId } from "../theme/brand";
 import { startWebXR, webxrSupported, type XRHooks } from "./webxr";
 
 /** Exporta el mueble configurado a GLB en el navegador (sin servidor). */
@@ -76,7 +77,7 @@ export function arRoute(native = true): ArRoute {
  * Devuelve la ruta usada ("ninguna" si el dispositivo no admite RA).
  */
 export function openAR(
-  c: { modules: number; finish: string; base: string },
+  c: { modules: number; finish: FinishId; base: string },
   label: string,
   measure: string,
   model: () => THREE.Object3D,
@@ -91,7 +92,7 @@ export function openAR(
     a.append(document.createElement("img"));
     a.click();
   } else if (route === "webxr") {
-    void startWebXR(model(), label, measure, hooks);
+    void startWebXR(model(), c.finish, label, measure, hooks);
   } else if (route === "sceneviewer") {
     location.href = sceneViewerIntent(c, label);
   }

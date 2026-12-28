@@ -1,16 +1,19 @@
 import * as THREE from "three";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { ArScene, type LightEstimate } from "../ar/escena";
+import { aimAtFloor, FloorFinder } from "../ar/suelo";
+import type { FinishId } from "../theme/brand";
 
 /**
  * Realidad aumentada propia con WebXR (Chrome en Android con ARCore).
  *
  * Por qué propia y no model-viewer: allí la colocación la decide el componente y en móviles
  * modestos el mueble «se iba». Aquí:
- *  - Un anillo marca el suelo detectado; el mueble solo aparece al tocar.
+ *  - Un anillo marca el suelo; el mueble solo aparece al tocar. Varios rayos buscan a la vez planos
+ *    y puntos, y una vez conocida la altura el anillo se mantiene (src/ar/suelo.ts).
  *  - Una vez colocado no se recalcula: queda atado a un ancla de ARCore (que el sistema va
  *    corrigiendo a medida que entiende mejor la habitación) o, sin anclas, a un punto fijo.
  *  - Deslizar gira el mueble; «Recolocar» vuelve a mostrar el anillo.
- *  - Tamaño real 1:1 y sombra suave bajo el mueble.
+ *  - Tamaño real 1:1, con la luz de la habitación y sombras (src/ar/escena.ts).
  */
 
 export type XRHooks = {
@@ -18,6 +21,10 @@ export type XRHooks = {
   onEnd?: () => void;
   onError?: (message: string) => void;
 };
+
+/** Estimación de luz (WebXR Lighting Estimation), que aún no está en @types/webxr. */
+type LightSession = XRSession & { requestLightProbe?: () => Promise<object> };
+type LightFrame = XRFrame & { getLightEstimate?: (probe: object) => LightEstimate | null };
 
 let support: boolean | null = null;
 
@@ -40,7 +47,9 @@ export function primeWebXRSupport(): void {
 export const webxrSupported = () => support === true;
 
 const HINTS = {
-  buscando: "Apunta al suelo y mueve el móvil despacio",
+  buscando: "Apunta al suelo y mueve el móvil despacio de lado a lado",
+  dificil: "Busca un suelo con más luz o con dibujo: una alfombra, una junta, una sombra",
+  alto: "Baja un poco el móvil, hacia el suelo",
   listo: "Toca la pantalla para colocar el mueble",
   colocado: "Desliza para girarlo · Recolocar para moverlo",
 };
@@ -83,29 +92,39 @@ function measureLabel(text: string) {
   return sprite;
 }
 
-/** Sombra suave: rectángulo con bordes difuminados, sin mapas de sombras (barato en móvil). */
-function blobShadow(width: number, depth: number) {
-  const c = document.createElement("canvas");
-  c.width = 256;
-  c.height = 256;
-  const ctx = c.getContext("2d") as CanvasRenderingContext2D;
-  ctx.filter = "blur(18px)";
-  ctx.fillStyle = "rgba(0,0,0,1)";
-  ctx.fillRect(40, 40, 176, 176);
-  const tex = new THREE.CanvasTexture(c);
-  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.42, depthWrite: false });
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width * 1.35, depth * 1.6), mat);
-  mesh.rotation.x = -Math.PI / 2;
-  mesh.position.y = 0.002;
-  mesh.renderOrder = -1;
-  return mesh;
+/** Rayos de búsqueda, en el espacio del móvil: el centro y algo por debajo y a los lados. */
+const RAYS = [
+  [0, 0],
+  [0, -0.35],
+  [-0.28, -0.2],
+  [0.28, -0.2],
+] as const;
+
+async function requestSources(session: XRSession, space: XRSpace, type: XRHitTestTrackableType) {
+  const found = await Promise.all(
+    RAYS.map(async ([x, y]) => {
+      try {
+        const offsetRay = new XRRay({ x: 0, y: 0, z: 0, w: 1 }, { x, y, z: -1, w: 0 });
+        return await session.requestHitTestSource?.({ space, entityTypes: [type], offsetRay });
+      } catch {
+        return undefined; // tipo no admitido por el navegador: se sigue con el resto
+      }
+    }),
+  );
+  return found.filter((s): s is XRHitTestSource => !!s);
 }
 
 /**
  * Abre la sesión de RA. Debe llamarse dentro del gesto del usuario (sin await antes),
  * porque el navegador solo concede la cámara a una acción directa.
  */
-export function startWebXR(model: THREE.Object3D, label: string, measure: string, hooks: XRHooks = {}): Promise<void> {
+export function startWebXR(
+  model: THREE.Object3D,
+  finish: FinishId,
+  label: string,
+  measure: string,
+  hooks: XRHooks = {},
+): Promise<void> {
   const xr = (navigator as Navigator & { xr: XRSystem }).xr;
   const overlay = buildOverlay(label);
   document.body.append(overlay);
@@ -121,7 +140,7 @@ export function startWebXR(model: THREE.Object3D, label: string, measure: string
 
   const request = xr.requestSession("immersive-ar", {
     requiredFeatures: ["hit-test"],
-    optionalFeatures: ["anchors", "dom-overlay"],
+    optionalFeatures: ["anchors", "dom-overlay", "light-estimation"],
     domOverlay: { root: overlay },
   } as XRSessionInit);
 
@@ -129,159 +148,29 @@ export function startWebXR(model: THREE.Object3D, label: string, measure: string
     async (session) => {
       overlay.classList.add("activa");
       hooks.onStart?.();
-      const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-      renderer.outputColorSpace = THREE.SRGBColorSpace;
-      renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1;
-      renderer.xr.enabled = true;
-      renderer.xr.setReferenceSpaceType("local");
-      renderer.domElement.className = "ra-canvas";
-      document.body.append(renderer.domElement);
-
-      const scene = new THREE.Scene();
-      const pmrem = new THREE.PMREMGenerator(renderer);
-      const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-      scene.environment = env;
-      scene.environmentIntensity = 0.7;
-      scene.add(new THREE.HemisphereLight(0xffffff, 0xb9a58f, 1.2));
-      const sun = new THREE.DirectionalLight(0xfff1de, 1.4);
-      sun.position.set(0.6, 2, 0.8);
-      scene.add(sun);
-      const camera = new THREE.PerspectiveCamera();
-
-      // Mueble centrado, con la base en el suelo (y = 0)
-      const box = new THREE.Box3().setFromObject(model);
-      const size = box.getSize(new THREE.Vector3());
-      const center = box.getCenter(new THREE.Vector3());
-      model.position.set(-center.x, -box.min.y, -center.z);
-      const turn = new THREE.Group();
-      const tag = measureLabel(measure);
-      tag.position.y = size.y + 0.16;
-      turn.add(blobShadow(size.x, size.z), model, tag);
-      const holder = new THREE.Group();
-      holder.matrixAutoUpdate = false;
-      holder.visible = false;
-      holder.add(turn);
-      scene.add(holder);
-
-      const reticle = new THREE.Mesh(
-        new THREE.RingGeometry(0.11, 0.14, 48).rotateX(-Math.PI / 2),
-        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 }),
-      );
-      reticle.matrixAutoUpdate = false;
-      reticle.visible = false;
-      scene.add(reticle);
-
-      await renderer.xr.setSession(session);
-      const viewer = await session.requestReferenceSpace("viewer");
-      const hitSource = await session.requestHitTestSource?.({ space: viewer });
-
-      let placed = false;
-      let anchor: XRAnchor | null = null;
-      // Punto de suelo del último fotograma (un resultado de hit-test solo vale dentro de su fotograma)
-      let lastHit: THREE.Vector3 | null = null;
-      setHint("buscando");
-
-      const place = (frame: XRFrame) => {
-        const ref = renderer.xr.getReferenceSpace();
-        if (!ref || !lastHit) return;
-        // Solo la posición del suelo; la orientación se calcula para que el frente mire al usuario
-        const p = lastHit.clone();
-        const cam = renderer.xr.getCamera().getWorldPosition(new THREE.Vector3());
-        const yaw = Math.atan2(cam.x - p.x, cam.z - p.z);
-        const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
-        const fixed = new THREE.Matrix4().compose(new THREE.Vector3(p.x, p.y, p.z), q, new THREE.Vector3(1, 1, 1));
-        holder.matrix.copy(fixed);
-        holder.matrixWorldNeedsUpdate = true;
-        holder.visible = true;
-        reticle.visible = false;
-        placed = true;
-        btnReplace.hidden = false;
-        setHint("colocado");
-        // Con anclas, ARCore mantiene el punto pegado al suelo real aunque corrija su mapa
-        const transform = new XRRigidTransform({ x: p.x, y: p.y, z: p.z }, { x: q.x, y: q.y, z: q.z, w: q.w });
-        frame
-          .createAnchor?.(transform, ref)
-          ?.then((a) => {
-            if (placed) anchor = a;
-            else a.delete();
-          })
-          .catch(() => {});
-      };
-
-      session.addEventListener("select", (ev) => {
-        if (!placed && lastHit) place(ev.frame);
+      // Se escucha el final desde el principio: se puede salir mientras aún se prepara la escena
+      const ended = new Promise<void>((resolve) => {
+        session.addEventListener("end", () => resolve(), { once: true });
       });
-
-      btnReplace.addEventListener("click", () => {
-        placed = false;
-        anchor?.delete();
-        anchor = null;
-        holder.visible = false;
-        btnReplace.hidden = true;
-        setHint("buscando");
-      });
-      btnExit.addEventListener("click", () => void session.end());
-
-      // Deslizar en horizontal gira el mueble
-      let lastX: number | null = null;
-      overlay.addEventListener("pointerdown", (e) => {
-        lastX = e.clientX;
-      });
-      overlay.addEventListener("pointermove", (e) => {
-        if (lastX === null || !placed) return;
-        turn.rotation.y += (e.clientX - lastX) * 0.012;
-        lastX = e.clientX;
-      });
-      const release = () => {
-        lastX = null;
-      };
-      overlay.addEventListener("pointerup", release);
-      overlay.addEventListener("pointercancel", release);
-
-      renderer.setAnimationLoop((_t, frame) => {
-        if (!frame) return;
-        const ref = renderer.xr.getReferenceSpace();
-        if (!ref) return;
-        if (!placed && hitSource) {
-          const hits = frame.getHitTestResults(hitSource);
-          const pose = hits[0]?.getPose(ref);
-          if (pose) {
-            const t = pose.transform.position;
-            lastHit = new THREE.Vector3(t.x, t.y, t.z);
-            reticle.matrix.fromArray(pose.transform.matrix);
-            reticle.visible = true;
-            setHint("listo");
-          } else {
-            lastHit = null;
-            reticle.visible = false;
-            setHint("buscando");
-          }
+      const cleanup: (() => void)[] = [];
+      let failed = false;
+      try {
+        await run(session, cleanup);
+      } catch {
+        failed = true;
+        await session.end().catch(() => {});
+      }
+      await ended;
+      for (const step of cleanup) {
+        try {
+          step();
+        } catch {
+          // Un recurso que el navegador ya cerró con la sesión no debe impedir limpiar el resto
         }
-        if (placed && anchor && frame.trackedAnchors?.has(anchor)) {
-          const ap = frame.getPose(anchor.anchorSpace, ref);
-          if (ap) {
-            holder.matrix.fromArray(ap.transform.matrix);
-            holder.matrixWorldNeedsUpdate = true;
-          }
-        }
-        renderer.render(scene, camera);
-      });
-
-      await new Promise<void>((resolve) => {
-        session.addEventListener("end", () => {
-          renderer.setAnimationLoop(null);
-          hitSource?.cancel();
-          anchor?.delete();
-          env.dispose();
-          pmrem.dispose();
-          renderer.dispose();
-          renderer.domElement.remove();
-          overlay.remove();
-          hooks.onEnd?.();
-          resolve();
-        });
-      });
+      }
+      overlay.remove();
+      hooks.onEnd?.();
+      if (failed) hooks.onError?.("La realidad aumentada se ha interrumpido. Vuelve a intentarlo.");
     },
     (err: unknown) => {
       overlay.remove();
@@ -292,4 +181,192 @@ export function startWebXR(model: THREE.Object3D, label: string, measure: string
       );
     },
   );
+
+  async function run(session: XRSession, cleanup: (() => void)[]) {
+    const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.xr.enabled = true;
+    renderer.xr.setReferenceSpaceType("local");
+    // Chrome dibuja la RA por debajo de la resolución de la pantalla y las estrías se emborronan
+    const native = typeof XRWebGLLayer === "undefined" ? 1 : XRWebGLLayer.getNativeFramebufferScaleFactor(session);
+    renderer.xr.setFramebufferScaleFactor(Math.min(Math.max(native, 1), 1.3));
+    renderer.domElement.className = "ra-canvas";
+    document.body.append(renderer.domElement);
+    cleanup.push(() => {
+      renderer.setAnimationLoop(null);
+      renderer.domElement.remove();
+      renderer.dispose();
+    });
+
+    const ar = new ArScene(renderer, model, finish);
+    const { scene, holder, lift, turn } = ar;
+    const camera = new THREE.PerspectiveCamera();
+    const tag = measureLabel(measure);
+    tag.position.y = ar.height + 0.16;
+    turn.add(tag);
+    cleanup.unshift(
+      () => ar.dispose(),
+      () => {
+        tag.material.map?.dispose();
+        tag.material.dispose();
+      },
+    );
+
+    const reticle = new THREE.Mesh(
+      new THREE.RingGeometry(0.11, 0.14, 48).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 }),
+    );
+    reticle.matrixAutoUpdate = false;
+    reticle.visible = false;
+    scene.add(reticle);
+
+    await renderer.xr.setSession(session);
+    const viewer = await session.requestReferenceSpace("viewer");
+    const planes = await requestSources(session, viewer, "plane");
+    const points = await requestSources(session, viewer, "point");
+    const probe = await (session as LightSession).requestLightProbe?.().catch(() => undefined);
+    // Compila los materiales ya: si no, el primer fotograma con el mueble se atasca
+    holder.visible = true;
+    renderer.compile(scene, camera);
+    holder.visible = false;
+
+    const floor = new FloorFinder();
+    let searchingSince = performance.now();
+    let placed = false;
+    let placedAt = 0;
+    let placement = 0;
+    let anchor: XRAnchor | null = null;
+    cleanup.unshift(() => {
+      for (const source of [...planes, ...points]) source.cancel();
+    });
+    // Punto del suelo al que apunta el móvil en el último fotograma
+    let lastHit: THREE.Vector3 | null = null;
+    setHint("buscando");
+
+    const place = (frame: XRFrame) => {
+      const ref = renderer.xr.getReferenceSpace();
+      if (!ref || !lastHit) return;
+      // Solo la posición del suelo; la orientación se calcula para que el frente mire al usuario
+      const p = lastHit.clone();
+      const cam = renderer.xr.getCamera().getWorldPosition(new THREE.Vector3());
+      const yaw = Math.atan2(cam.x - p.x, cam.z - p.z);
+      const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+      const fixed = new THREE.Matrix4().compose(new THREE.Vector3(p.x, p.y, p.z), q, new THREE.Vector3(1, 1, 1));
+      holder.matrix.copy(fixed);
+      holder.matrixWorldNeedsUpdate = true;
+      holder.visible = true;
+      lift.position.y = 0;
+      reticle.visible = false;
+      placed = true;
+      const current = ++placement;
+      placedAt = performance.now();
+      ar.refreshShadow();
+      btnReplace.hidden = false;
+      setHint("colocado");
+      // Con anclas, ARCore mantiene el punto pegado al suelo real aunque corrija su mapa
+      const transform = new XRRigidTransform({ x: p.x, y: p.y, z: p.z }, { x: q.x, y: q.y, z: q.z, w: q.w });
+      frame
+        .createAnchor?.(transform, ref)
+        ?.then((a) => {
+          if (placed && current === placement) anchor = a;
+          else a.delete();
+        })
+        .catch(() => {});
+    };
+
+    session.addEventListener("select", (ev) => {
+      if (!placed && lastHit) place(ev.frame);
+    });
+
+    btnReplace.addEventListener("click", () => {
+      placed = false;
+      anchor?.delete();
+      anchor = null;
+      holder.visible = false;
+      btnReplace.hidden = true;
+      searchingSince = performance.now();
+      setHint("buscando");
+    });
+    btnExit.addEventListener("click", () => void session.end());
+
+    // Deslizar en horizontal gira el mueble
+    let lastX: number | null = null;
+    overlay.addEventListener("pointerdown", (e) => {
+      lastX = e.clientX;
+    });
+    overlay.addEventListener("pointermove", (e) => {
+      if (lastX === null || !placed) return;
+      turn.rotation.y += (e.clientX - lastX) * 0.012;
+      lastX = e.clientX;
+      ar.refreshShadow();
+    });
+    const release = () => {
+      lastX = null;
+    };
+    overlay.addEventListener("pointerup", release);
+    overlay.addEventListener("pointercancel", release);
+
+    renderer.setAnimationLoop((_t, frame) => {
+      if (!frame) return;
+      const ref = renderer.xr.getReferenceSpace();
+      if (!ref) return;
+      const view = frame.getViewerPose(ref)?.transform;
+      if (view) {
+        const camY = view.position.y;
+        for (const source of planes)
+          for (const hit of frame.getHitTestResults(source)) {
+            const t = hit.getPose(ref)?.transform;
+            // matrix[5]: cuánto apunta hacia arriba la normal de la superficie
+            if (t) floor.addPlane(t.position.y, t.matrix[5] ?? 0, camY);
+          }
+        if (!floor.firm)
+          for (const source of points)
+            for (const hit of frame.getHitTestResults(source)) {
+              const t = hit.getPose(ref)?.transform;
+              if (t) floor.addPoint(t.position.y, camY);
+            }
+      }
+      if (!placed) {
+        const m = view?.matrix;
+        const aim =
+          view && m && floor.level !== null
+            ? aimAtFloor(view.position, { x: -(m[8] ?? 0), y: -(m[9] ?? 0), z: -(m[10] ?? 0) }, floor.level)
+            : null;
+        if (aim) {
+          const p = new THREE.Vector3(aim.x, aim.y, aim.z);
+          // Suaviza el temblor de la mano, salvo que el salto sea grande
+          lastHit = lastHit && lastHit.distanceTo(p) < 0.6 ? lastHit.lerp(p, 0.35) : p;
+          reticle.matrix.makeTranslation(lastHit);
+          reticle.visible = true;
+          setHint("listo");
+        } else {
+          lastHit = null;
+          reticle.visible = false;
+          if (floor.level !== null) setHint("alto");
+          else setHint(performance.now() - searchingSince > 7000 ? "dificil" : "buscando");
+        }
+      }
+      const light = probe && (frame as LightFrame).getLightEstimate?.(probe);
+      if (light) ar.applyLight(light);
+      if (placed && anchor && frame.trackedAnchors?.has(anchor)) {
+        const ap = frame.getPose(anchor.anchorSpace, ref);
+        if (ap) {
+          holder.matrix.fromArray(ap.transform.matrix);
+          holder.matrixWorldNeedsUpdate = true;
+        }
+      }
+      if (placed) {
+        // Colocado con un nivel provisional: cuando ARCore confirma el plano, se corrige sin saltos
+        if (floor.firm && floor.level !== null) {
+          const gap = floor.level - (holder.matrix.elements[13] as number);
+          if (Math.abs(gap) < 0.25) lift.position.y += (gap - lift.position.y) * 0.05;
+        }
+        // Las medidas se leen al colocar y luego se retiran
+        const age = performance.now() - placedAt;
+        tag.material.opacity = THREE.MathUtils.clamp((5000 - age) / 600, 0, 1);
+        tag.visible = age < 5000;
+      }
+      renderer.render(scene, camera);
+    });
+  }
 }
