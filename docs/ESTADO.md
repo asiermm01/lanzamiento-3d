@@ -96,3 +96,4 @@ Resto:
 - Tests: 38 en verde.
 - Lighthouse en la integración continua: mediana de tres medidas, porque una sola variaba entre 83 y 92 en móvil. Los mínimos no cambian.
 - La escena de RA se descarga aparte y solo en móviles compatibles.
+- PageSpeed Insights repetido tras publicar (28 dic): 100/100/100/100 en móvil (LCP 0,9 s) y escritorio (0,2 s).
